@@ -1,0 +1,29 @@
+import type { FastifyInstance } from 'fastify';
+import { adminUserRoutes } from './users/routes';
+import { adminRoleRoutes } from './roles/routes';
+import { adminAuditRoutes } from './audit/routes';
+import { adminSportRoutes, publicSportRoutes } from './sports/routes';
+import { adminLocationRoutes, publicLocationRoutes } from './locations/routes';
+import { adminSettingsRoutes, publicSettingsRoutes } from './settings/routes';
+import { adminDashboardRoutes, publicHomeRoutes } from './home/routes';
+
+/** Registers every feature module under /api/v1. */
+export async function registerModules(v1: FastifyInstance) {
+  await v1.register(publicSportRoutes);
+  await v1.register(publicLocationRoutes);
+  await v1.register(publicSettingsRoutes);
+  await v1.register(publicHomeRoutes);
+
+  await v1.register(
+    async (admin) => {
+      await admin.register(adminUserRoutes);
+      await admin.register(adminRoleRoutes);
+      await admin.register(adminAuditRoutes);
+      await admin.register(adminSportRoutes);
+      await admin.register(adminLocationRoutes);
+      await admin.register(adminSettingsRoutes);
+      await admin.register(adminDashboardRoutes);
+    },
+    { prefix: '/admin' },
+  );
+}

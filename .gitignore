@@ -1,0 +1,15 @@
+node_modules
+.next
+dist
+.env
+.env.*
+!.env.example
+.pgdata
+.tmp
+.superpowers
+apps/api/src/generated
+coverage
+*.log
+*.tsbuildinfo
+.npmrc
+.claude

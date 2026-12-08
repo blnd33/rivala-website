@@ -1,0 +1,29 @@
+{
+  "name": "rivala",
+  "private": true,
+  "version": "0.1.0",
+  "description": "RIVALA — Two Rivals. One Arena. Developed by CODA Agency.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:dev": "node scripts/dev-db.mjs",
+    "dev:api": "npm run dev -w @rivala/api",
+    "dev:web": "npm run dev -w @rivala/web",
+    "build": "npm run build -w @rivala/shared && npm run build -w @rivala/api && npm run build -w @rivala/web",
+    "test": "npm test -w @rivala/api",
+    "db:migrate": "npm run db:migrate -w @rivala/api",
+    "db:bootstrap": "npm run db:bootstrap -w @rivala/api",
+    "db:seed:demo": "npm run db:seed:demo -w @rivala/api",
+    "db:purge:demo": "npm run db:purge:demo -w @rivala/api",
+    "admin:create": "npm run admin:create -w @rivala/api"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "typescript": "5.9.3"
+  }
+}
