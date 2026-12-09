@@ -8,13 +8,8 @@ import { hub } from '../realtime/hub';
  * message files, filled from `data`). `title` and `body` are stored in English as the fallback
  * for clients without a translation, such as emails or older app versions.
  */
-export const NOTIFICATION_TYPES = [
-  'account.welcome',
-  'account.password_changed',
-  'account.roles_changed',
-  'account.restored',
-] as const;
-export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export { NOTIFICATION_TYPES, type NotificationType } from '@rivala/shared';
+import type { NotificationType } from '@rivala/shared';
 
 export interface NewNotification {
   type: NotificationType;

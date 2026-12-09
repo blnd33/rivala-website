@@ -11,17 +11,17 @@ describe('elo', () => {
   });
 
   it('moves equal players by k/2 in opposite directions', () => {
-    expect(eloUpdate({ home: 1200, away: 1200, homeWon: true, k: 32 })).toMatchObject({ home: 1216, away: 1184 });
+    expect(eloUpdate({ home: 1200, away: 1200, score: 1, k: 32 })).toMatchObject({ home: 1216, away: 1184 });
   });
 
   it('rewards an upset more than an expected win', () => {
-    const upset = eloUpdate({ home: 1100, away: 1400, homeWon: true, k: 32 });
-    const expected = eloUpdate({ home: 1400, away: 1100, homeWon: true, k: 32 });
+    const upset = eloUpdate({ home: 1100, away: 1400, score: 1, k: 32 });
+    const expected = eloUpdate({ home: 1400, away: 1100, score: 1, k: 32 });
     expect(upset.home - 1100).toBeGreaterThan(expected.home - 1400);
   });
 
   it('uses the team average for doubles and moves every partner by the same delta', () => {
-    const r = eloUpdate({ home: [1300, 1100], away: [1200, 1200], homeWon: false, k: 32 });
+    const r = eloUpdate({ home: [1300, 1100], away: [1200, 1200], score: 0, k: 32 });
     expect(r.homeDelta).toBe(-16);
     expect(r.awayDelta).toBe(16);
   });

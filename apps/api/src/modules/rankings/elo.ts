@@ -4,16 +4,17 @@ export function eloExpected(rating: number, opponent: number): number {
   return 1 / (1 + 10 ** ((opponent - rating) / 400));
 }
 
-const avg = (r: number | number[]) => (Array.isArray(r) ? r.reduce((a, b) => a + b, 0) / r.length : r);
+export const average = (r: number | number[]) => (Array.isArray(r) ? r.reduce((a, b) => a + b, 0) / r.length : r);
 
 /**
- * Rates one match. For doubles pass each side's ratings as an array: the side's
- * average decides the expectation and every partner moves by the same delta.
+ * Rates one match. `score` is the home side's result: 1 win, 0.5 draw, 0 loss.
+ * For doubles pass each side's ratings as an array: the side's average decides the
+ * expectation and every partner moves by the same delta.
  */
-export function eloUpdate(input: { home: number | number[]; away: number | number[]; homeWon: boolean; k: number }) {
-  const home = avg(input.home);
-  const away = avg(input.away);
-  const homeDelta = Math.round(input.k * ((input.homeWon ? 1 : 0) - eloExpected(home, away)));
+export function eloUpdate(input: { home: number | number[]; away: number | number[]; score: 1 | 0.5 | 0; k: number }) {
+  const home = average(input.home);
+  const away = average(input.away);
+  const homeDelta = Math.round(input.k * (input.score - eloExpected(home, away)));
   return { home: Math.round(home + homeDelta), away: Math.round(away - homeDelta), homeDelta, awayDelta: -homeDelta };
 }
 

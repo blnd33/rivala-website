@@ -339,7 +339,7 @@ async function main() {
       if (rule.method === 'TOURNAMENT_POINTS') {
         homeDelta = homeWon ? params.perWin ?? 25 : params.perLoss ?? -15;
       } else {
-        homeDelta = eloUpdate({ home: home.map((p) => rating.get(p.id)!), away: away.map((p) => rating.get(p.id)!), homeWon, k: params.kFactor ?? 32 }).homeDelta;
+        homeDelta = eloUpdate({ home: home.map((p) => rating.get(p.id)!), away: away.map((p) => rating.get(p.id)!), score: homeWon ? 1 : 0, k: params.kFactor ?? 32 }).homeDelta;
       }
       const opp = (side: typeof home) => side.map((p) => p.name).join(' & ');
       for (const [side, won, delta, other] of [[home, homeWon, homeDelta, away], [away, !homeWon, rule.method === 'TOURNAMENT_POINTS' ? (homeWon ? params.perLoss ?? -15 : params.perWin ?? 25) : -homeDelta, home]] as const) {
