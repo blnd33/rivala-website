@@ -14,6 +14,19 @@ const slug = z
 export const SPORT_TYPES = ['INDIVIDUAL', 'DOUBLES', 'TEAM'] as const;
 export const RANKING_METHODS = ['ELO', 'TOURNAMENT_POINTS', 'SEASONAL', 'PERFORMANCE', 'CUSTOM'] as const;
 
+const fieldKey = z.string().trim().regex(/^[a-z][a-zA-Z0-9_]*$/, 'Keys start with a lowercase letter and use letters, numbers and _');
+
+/** Lists keyed by `key` must not repeat one: it is how matches, stats and answers refer to them. */
+function uniqueKeys<T extends { key: string }>(list: z.ZodType<T[]>) {
+  return list.superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    for (const item of items) {
+      if (seen.has(item.key)) ctx.addIssue({ code: 'custom', message: `The key "${item.key}" is used twice` });
+      seen.add(item.key);
+    }
+  });
+}
+
 export const sportInputSchema = z.object({
   name: z.string().trim().min(2).max(60),
   slug,
@@ -23,7 +36,8 @@ export const sportInputSchema = z.object({
   coverUrl: z.string().url().or(z.literal('')).optional(),
   description: z.string().trim().max(2000).optional(),
   rules: z.string().trim().max(20000).optional(),
-  scoringSchema: z.record(z.string(), z.unknown()).default({}),
+  /** Left out on update = keep the stored value. */
+  scoringSchema: z.record(z.string(), z.unknown()).optional(),
   sortOrder: z.coerce.number().int().default(0),
   enabled: z.boolean().default(true),
   ranking: z
@@ -34,26 +48,41 @@ export const sportInputSchema = z.object({
       countFriendlies: z.boolean().default(false),
     })
     .optional(),
-  statDefinitions: z
-    .array(
+  statDefinitions: uniqueKeys(
+    z.array(
       z.object({
-        key: z.string().trim().regex(/^[a-z][a-zA-Z0-9_]*$/),
+        key: fieldKey,
         label: z.string().trim().min(1).max(60),
         unit: z.string().trim().max(20).optional(),
       }),
-    )
-    .optional(),
-  registrationFields: z
-    .array(
+    ),
+  ).optional(),
+  registrationFields: uniqueKeys(
+    z.array(
       z.object({
-        key: z.string().trim().regex(/^[a-z][a-zA-Z0-9_]*$/),
+        key: fieldKey,
         label: z.string().trim().min(1).max(60),
         type: z.enum(['TEXT', 'SELECT', 'NUMBER']),
-        options: z.array(z.string()).default([]),
+        options: z.array(z.string().trim().min(1).max(60)).max(50).default([]),
         required: z.boolean().default(false),
       }),
-    )
+    ),
+  )
+    .superRefine((fields, ctx) => {
+      for (const f of fields) {
+        if (f.type === 'SELECT' && f.options.length < 2) ctx.addIssue({ code: 'custom', message: `"${f.label}" needs at least two options` });
+      }
+    })
     .optional(),
+  /** Match events scorers can record for this sport (goal, card, set, frame…). */
+  eventTypes: uniqueKeys(
+    z.array(
+      z.object({
+        key: fieldKey,
+        label: z.string().trim().min(1).max(60),
+      }),
+    ).max(30),
+  ).optional(),
 });
 export type SportInput = z.infer<typeof sportInputSchema>;
 

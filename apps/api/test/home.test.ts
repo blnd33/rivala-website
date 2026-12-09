@@ -91,6 +91,30 @@ describe('GET /admin/dashboard', () => {
     expect(d.userGrowth.reduce((n: number, p: { count: number }) => n + p.count, 0)).toBe(2);
     expect(d.pending).toEqual({ matchApprovals: 0, tournamentRegistrations: 0 });
   });
+
+  it('counts registrations only inside the requested period', async () => {
+    const admin = await createUser({ roles: ['admin'] });
+    const old = await createUser();
+    await prisma.user.update({ where: { id: old.id }, data: { createdAt: new Date(Date.now() - 60 * 86400000) } });
+    const cookie = await login(app, admin.email);
+    const get = (q: string) => app.inject({ method: 'GET', url: `/api/v1/admin/dashboard?${q}`, headers: { cookie } });
+
+    const last7 = (await get(`from=${new Date(Date.now() - 7 * 86400000).toISOString()}`)).json().data;
+    expect(last7.newRegistrations).toBe(1);
+    const last90 = (await get(`from=${new Date(Date.now() - 90 * 86400000).toISOString()}`)).json().data;
+    expect(last90.newRegistrations).toBe(2);
+    expect(last90.range.from.slice(0, 10)).toBe(new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10));
+  });
+
+  it('rejects a period that runs backwards or is longer than two years', async () => {
+    const admin = await createUser({ roles: ['admin'] });
+    const cookie = await login(app, admin.email);
+    const get = (q: string) => app.inject({ method: 'GET', url: `/api/v1/admin/dashboard?${q}`, headers: { cookie } });
+    const backwards = await get('from=2026-06-01T00:00:00Z&to=2026-05-01T00:00:00Z');
+    expect(backwards.statusCode).toBe(400);
+    expect(backwards.json().error.code).toBe('INVALID_RANGE');
+    expect((await get('from=2020-01-01T00:00:00Z&to=2026-01-01T00:00:00Z')).json().error.code).toBe('INVALID_RANGE');
+  });
 });
 
 describe('home cache after admin writes', () => {

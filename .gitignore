@@ -13,3 +13,4 @@ coverage
 *.tsbuildinfo
 .npmrc
 .claude
+backups

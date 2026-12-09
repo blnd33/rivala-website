@@ -12,6 +12,7 @@ import { LanguageSwitcher } from './language-switcher';
 import { ThemeToggle } from './theme-toggle';
 import { UserMenu } from './user-menu';
 import { MobileMenu } from './mobile-menu';
+import { NotificationBell } from './notification-bell';
 
 export function SiteHeader({ items, user, brand }: { items: NavItem[]; user: NavUser | null; brand: string }) {
   const t = useTranslations('nav');
@@ -76,7 +77,10 @@ export function SiteHeader({ items, user, brand }: { items: NavItem[]; user: Nav
               <ThemeToggle signedIn={Boolean(user)} />
             </div>
             {user ? (
-              <UserMenu user={user} />
+              <>
+                <NotificationBell userId={user.id} />
+                <UserMenu user={user} />
+              </>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
                 <ButtonLink href="/login" variant="ghost" size="sm" className="text-fg">

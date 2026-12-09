@@ -7,6 +7,7 @@ import { burnPasswordCheck, hashPassword, verifyPassword } from './passwords';
 import { createSession, hashToken, newToken } from './sessions';
 import { permissionsForRoles } from '../roles/service';
 import { getSetting } from '../settings/service';
+import { notificationCreate, notify } from '../notifications/service';
 
 const RESET_TTL_MS = 30 * 60 * 1000;
 
@@ -70,6 +71,15 @@ export async function register(input: RegisterInput, meta: ClientMeta) {
         player: { create: {} },
         roles: { create: [{ role: { connect: { key: 'player' } } }] },
       },
+      include: { player: { select: { rivalaId: true } } },
+    });
+    const rivalaId = created.player?.rivalaId ?? '';
+    await notify(tx, created.id, {
+      type: 'account.welcome',
+      title: 'Welcome to RIVALA',
+      body: `Your Rivala ID is ${rivalaId}. It stays with you in every sport and season.`,
+      link: '/account',
+      data: { rivalaId },
     });
     return created;
   });
@@ -197,5 +207,13 @@ export async function resetPassword(token: string, password: string) {
     prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
     prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
     prisma.session.deleteMany({ where: { userId: record.userId } }),
+    prisma.notification.create(
+      notificationCreate(record.userId, {
+        type: 'account.password_changed',
+        title: 'Your password was changed',
+        body: 'You were signed out everywhere. If this wasn\'t you, reset your password again and contact support.',
+        link: '/account',
+      }),
+    ),
   ]);
 }

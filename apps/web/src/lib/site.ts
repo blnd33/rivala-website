@@ -18,6 +18,7 @@ export const getSettings = cache(async () => (await apiTry<PublicSettingsDto>('/
 export const getMe = cache(async () => apiTry<MeDto>('/auth/me'));
 
 export type NavUser = {
+  id: string;
   username: string;
   fullName: string;
   avatarUrl: string | null;
@@ -28,6 +29,7 @@ export type NavUser = {
 export function toNavUser(me: MeDto | null): NavUser | null {
   if (!me) return null;
   return {
+    id: me.id,
     username: me.username,
     fullName: me.profile?.fullName ?? me.username,
     avatarUrl: me.profile?.avatarUrl ?? null,

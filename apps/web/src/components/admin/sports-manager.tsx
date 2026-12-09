@@ -8,6 +8,19 @@ import { ConfirmDialog, Modal } from '@/components/ui/dialog';
 import { Field, Input, Select, Switch, Textarea } from '@/components/ui/field';
 import { apiSend } from '@/lib/api.client';
 import { formatNumber } from '@/lib/format';
+import {
+  errorUnder,
+  formatEvents,
+  formatFields,
+  formatJson,
+  formatStats,
+  parseEvents,
+  parseFields,
+  parseJsonObject,
+  parseStats,
+  type EventType,
+  type RegistrationField,
+} from './sport-form-text';
 import { Table, Td, Th } from './ui';
 import { useAction } from './use-action';
 
@@ -25,6 +38,9 @@ export type AdminSport = {
   sortOrder: number;
   rules: { id: string; title: string; body: string }[];
   statDefinitions: { key: string; label: string; unit: string | null }[];
+  registrationFields: RegistrationField[];
+  eventTypes: EventType[];
+  scoringSchema: Record<string, unknown>;
   ranking: Ranking | null;
   counts: { playerSports: number; teams: number; tournaments: number; matches: number };
 };
@@ -140,20 +156,15 @@ function slugify(v: string) {
     .replace(/^-+|-+$/g, '');
 }
 
-/** One stat per line: key | Label | unit */
-function parseStats(text: string) {
-  return text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => {
-      const [key, label, unit] = l.split('|').map((p) => p.trim());
-      return { key, label: label || key, ...(unit ? { unit } : {}) };
-    });
+/** Starting parameters for a newly chosen ranking method. */
+function defaultParameters(method: string): Record<string, unknown> {
+  return method === 'ELO' ? { initial: 1200, kFactor: 32, provisionalKFactor: 48 } : {};
 }
 
 function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () => void }) {
-  const { run, pending, fieldErrors } = useAction();
+  const { run, pending, fieldErrors: apiErrors } = useAction();
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  const fieldErrors = { ...apiErrors, ...localErrors };
   const [name, setName] = useState(sport?.name ?? '');
   const [slug, setSlug] = useState(sport?.slug ?? '');
   const [slugTouched, setSlugTouched] = useState(Boolean(sport));
@@ -163,14 +174,34 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
 
   async function submit(form: HTMLFormElement) {
     const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    // JSON boxes are checked here so a typo is pointed out before anything is sent.
+    const json: Record<string, Record<string, unknown>> = {};
+    const errors: Record<string, string> = {};
+    for (const [name, errorKey] of [['scoring', 'scoringSchema'], ['parameters', 'ranking.parameters']] as const) {
+      try {
+        json[name] = parseJsonObject(f[name]);
+      } catch (e) {
+        errors[errorKey] = (e as Error).message;
+      }
+    }
+    setLocalErrors(errors);
+    if (Object.keys(errors).length) return;
+
+    const methodChanged = sport?.ranking?.method !== f.method;
+    const paramsUntouched = f.parameters.trim() === formatJson(sport?.ranking?.parameters).trim();
     const ranking = {
       method: f.method,
-      parameters: sport?.ranking?.method === f.method ? sport.ranking.parameters : f.method === 'ELO' ? { initial: 1200, kFactor: 32, provisionalKFactor: 48 } : {},
+      // A new method starts from its own defaults unless the admin typed parameters for it.
+      parameters: methodChanged && paramsUntouched ? defaultParameters(f.method) : json.parameters,
       minMatches: Number(f.minMatches),
       countFriendlies: friendlies,
     };
     const unchanged =
-      sport?.ranking && sport.ranking.method === ranking.method && sport.ranking.minMatches === ranking.minMatches && sport.ranking.countFriendlies === ranking.countFriendlies;
+      sport?.ranking &&
+      !methodChanged &&
+      sport.ranking.minMatches === ranking.minMatches &&
+      sport.ranking.countFriendlies === ranking.countFriendlies &&
+      JSON.stringify(sport.ranking.parameters) === JSON.stringify(ranking.parameters);
     const body = {
       name,
       slug,
@@ -184,7 +215,10 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
       enabled,
       // Saving an unchanged ranking would start a new rule version for no reason.
       ...(unchanged ? {} : { ranking }),
+      scoringSchema: json.scoring,
       statDefinitions: parseStats(f.stats),
+      eventTypes: parseEvents(f.events),
+      registrationFields: parseFields(f.fields),
     };
     const done = sport
       ? await run(() => apiSend('PUT', `/admin/sports/${sport.id}`, body), `${name} saved`)
@@ -294,19 +328,49 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
           <Input id="sport-min" name="minMatches" type="number" min={0} defaultValue={sport?.ranking?.minMatches ?? 5} />
         </Field>
         <Field
+          label="Ranking parameters (JSON)"
+          htmlFor="sport-parameters"
+          hint='Settings for the method, e.g. { "initial": 1200, "kFactor": 32 }. Leave empty for the defaults.'
+          error={errorUnder(fieldErrors, 'ranking.parameters')}
+          className="sm:col-span-2"
+        >
+          <Textarea id="sport-parameters" name="parameters" rows={3} className="font-mono text-xs" spellCheck={false} onChange={() => setLocalErrors({})} defaultValue={formatJson(sport?.ranking?.parameters)} />
+        </Field>
+        <Field
+          label="Scoring (JSON)"
+          htmlFor="sport-scoring"
+          hint='How a result is counted, e.g. { "unit": "sets", "bestOf": 3 } or { "unit": "goals", "allowDraw": true }.'
+          error={errorUnder(fieldErrors, 'scoringSchema')}
+          className="sm:col-span-2"
+        >
+          <Textarea id="sport-scoring" name="scoring" rows={3} className="font-mono text-xs" spellCheck={false} onChange={() => setLocalErrors({})} defaultValue={formatJson(sport?.scoringSchema)} />
+        </Field>
+        <Field
           label="Tracked stats"
           htmlFor="sport-stats"
           hint="One per line: key | Label | unit. For example: goals | Goals"
-          error={fieldErrors.statDefinitions}
+          error={errorUnder(fieldErrors, 'statDefinitions')}
           className="sm:col-span-2"
         >
-          <Textarea
-            id="sport-stats"
-            name="stats"
-            rows={3}
-            className="font-mono text-xs"
-            defaultValue={sport?.statDefinitions.map((d) => [d.key, d.label, d.unit].filter(Boolean).join(' | ')).join('\n') ?? ''}
-          />
+          <Textarea id="sport-stats" name="stats" rows={3} className="font-mono text-xs" spellCheck={false} defaultValue={formatStats(sport?.statDefinitions ?? [])} />
+        </Field>
+        <Field
+          label="Match events"
+          htmlFor="sport-events"
+          hint="What scorers can record during a match. One per line: key | Label. For example: yellow_card | Yellow card"
+          error={errorUnder(fieldErrors, 'eventTypes')}
+          className="sm:col-span-2"
+        >
+          <Textarea id="sport-events" name="events" rows={3} className="font-mono text-xs" spellCheck={false} defaultValue={formatEvents(sport?.eventTypes ?? [])} />
+        </Field>
+        <Field
+          label="Registration questions"
+          htmlFor="sport-fields"
+          hint="Asked when a player joins this sport. One per line: key | Question | TEXT, NUMBER or SELECT | options, for SELECT | required. For example: hand | Playing hand | SELECT | Left, Right | required"
+          error={errorUnder(fieldErrors, 'registrationFields')}
+          className="sm:col-span-2"
+        >
+          <Textarea id="sport-fields" name="fields" rows={3} className="font-mono text-xs" spellCheck={false} defaultValue={formatFields(sport?.registrationFields ?? [])} />
         </Field>
         <Field label="Display order" htmlFor="sport-order">
           <Input id="sport-order" name="sortOrder" type="number" defaultValue={sport?.sortOrder ?? 0} />

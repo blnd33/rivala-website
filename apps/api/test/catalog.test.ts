@@ -78,6 +78,46 @@ describe('sports', () => {
     expect(sport.statDefinitions.map((s: { key: string }) => s.key)).toEqual(['gamesWon']);
   });
 
+  it('keeps the stored scoring and match events when an update leaves them out', async () => {
+    const created = (await createSport({ ...padel, eventTypes: [{ key: 'set', label: 'Set' }] })).json().data;
+    const { scoringSchema: _s, ...withoutScoring } = padel;
+    const res = await app.inject({
+      method: 'PUT', url: `/api/v1/admin/sports/${created.id}`, headers: asUser(adminCookie),
+      payload: { ...withoutScoring, name: 'Padel Pro' },
+    });
+    expect(res.statusCode).toBe(200);
+    const sport = (await app.inject({ method: 'GET', url: `/api/v1/admin/sports/${created.id}`, headers: { cookie: adminCookie } })).json().data;
+    expect(sport).toMatchObject({ name: 'Padel Pro', scoringSchema: { unit: 'sets', bestOf: 3 }, eventTypes: [{ key: 'set', label: 'Set' }] });
+  });
+
+  it('saves match event types and registration fields', async () => {
+    const created = (await createSport()).json().data;
+    const eventTypes = [{ key: 'set', label: 'Set' }, { key: 'golden_point', label: 'Golden point' }];
+    const registrationFields = [
+      { key: 'hand', label: 'Playing hand', type: 'SELECT', options: ['Left', 'Right'], required: true },
+      { key: 'club', label: 'Home club', type: 'TEXT', options: [], required: false },
+    ];
+    const res = await app.inject({
+      method: 'PUT', url: `/api/v1/admin/sports/${created.id}`, headers: asUser(adminCookie),
+      payload: { ...padel, eventTypes, registrationFields },
+    });
+    expect(res.statusCode).toBe(200);
+    const sport = (await app.inject({ method: 'GET', url: `/api/v1/admin/sports/${created.id}`, headers: { cookie: adminCookie } })).json().data;
+    expect(sport.eventTypes).toEqual(eventTypes);
+    expect(sport.registrationFields).toEqual(registrationFields);
+  });
+
+  it('rejects repeated keys and choice fields without enough options', async () => {
+    const twice = await createSport({ ...padel, eventTypes: [{ key: 'set', label: 'Set' }, { key: 'set', label: 'Set again' }] });
+    expect(twice.statusCode).toBe(400);
+    expect(twice.json().error.code).toBe('VALIDATION_ERROR');
+    const oneOption = await createSport({
+      ...padel,
+      registrationFields: [{ key: 'side', label: 'Court side', type: 'SELECT', options: ['Left'] }],
+    });
+    expect(oneOption.statusCode).toBe(400);
+  });
+
   it('removes a sport softly so history stays intact', async () => {
     const created = (await createSport()).json().data;
     const del = await app.inject({ method: 'DELETE', url: `/api/v1/admin/sports/${created.id}`, headers: asUser(adminCookie) });

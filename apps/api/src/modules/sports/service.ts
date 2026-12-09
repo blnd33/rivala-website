@@ -110,7 +110,9 @@ function sportData(input: SportInput) {
     icon: input.icon,
     coverUrl: input.coverUrl || null,
     description: input.description ?? null,
-    scoringSchema: input.scoringSchema as Prisma.InputJsonValue,
+    // Optional fields left out of an update keep their stored value.
+    ...(input.scoringSchema !== undefined ? { scoringSchema: input.scoringSchema as Prisma.InputJsonValue } : {}),
+    ...(input.eventTypes !== undefined ? { eventTypes: input.eventTypes as Prisma.InputJsonValue } : {}),
     sortOrder: input.sortOrder,
     enabled: input.enabled,
   };

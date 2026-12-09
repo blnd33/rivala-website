@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { prisma } from '../../db';
 import { ok } from '../../lib/http';
+import { badRequest } from '../../lib/errors';
 import { requirePermission } from '../../plugins/auth';
 import { getHome, getPlatformStats } from './service';
 
@@ -14,11 +15,17 @@ export const publicHomeRoutes: FastifyPluginAsyncZod = async (app) => {
 };
 
 const range = z.object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() });
+/** Longest period the dashboard charts day by day. */
+export const MAX_DASHBOARD_DAYS = 731;
 
 export const adminDashboardRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/dashboard', { schema: { tags: ['admin: dashboard'], querystring: range }, onRequest: requirePermission('admin.access') }, async (req) => {
     const to = req.query.to ?? new Date();
     const from = req.query.from ?? new Date(to.getTime() - 29 * 86400000);
+    if (from > to) throw badRequest('INVALID_RANGE', 'The start date must be before the end date.');
+    if (to.getTime() - from.getTime() > MAX_DASHBOARD_DAYS * 86400000) {
+      throw badRequest('INVALID_RANGE', 'Choose a period of two years or less.');
+    }
     const now = new Date();
     const [
       users, activePlayers, teams, activeTournaments, upcomingMatches, completedMatches, venues,

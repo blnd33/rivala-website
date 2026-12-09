@@ -2,6 +2,7 @@ import { SUPER_ADMIN_ROLE } from '@rivala/shared';
 import { prisma, type Prisma, type Tx } from '../../db';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { writeAudit } from '../../lib/audit';
+import { announce, notify } from '../notifications/service';
 import { csvEscape, skipTake } from '../../lib/http';
 
 interface Actor {
@@ -112,7 +113,8 @@ async function isSuperAdmin(tx: Tx, userId: string) {
 export async function setUserRoles(actor: Actor, userId: string, roleKeys: string[]) {
   const keys = [...new Set(roleKeys)];
   const touchesSuper = keys.includes(SUPER_ADMIN_ROLE);
-  return prisma.$transaction(async (tx) => {
+  let changed = false;
+  const result = await prisma.$transaction(async (tx) => {
     const user = await tx.user.findFirst({ where: { id: userId, deletedAt: null }, include: { roles: { include: { role: true } } } });
     if (!user) throw notFound('User');
     const current = user.roles.map((r) => r.role.key).sort();
@@ -126,12 +128,24 @@ export async function setUserRoles(actor: Actor, userId: string, roleKeys: strin
     if (roles.length !== keys.length) throw notFound('Role');
     await tx.userRole.deleteMany({ where: { userId } });
     await tx.userRole.createMany({ data: roles.map((r) => ({ userId, roleId: r.id })) });
+    if (keys.slice().sort().join() !== current.join()) {
+      const names = roles.map((r) => r.name).sort().join(', ');
+      await notify(tx, userId, {
+        type: 'account.roles_changed',
+        title: 'Your roles were updated',
+        body: `An administrator changed your roles. You now have: ${names}.`,
+        data: { roles: names },
+      });
+      changed = true;
+    }
     await writeAudit(tx, {
       actorId: actor.id, ip: actor.ip, action: 'user.roles', entity: 'User', entityId: userId,
       before: { roles: current }, after: { roles: keys.sort() },
     });
     return { roles: keys };
   });
+  if (changed) await announce(userId);
+  return result;
 }
 
 export async function suspendUsers(actor: Actor, ids: string[], reason?: string) {
@@ -168,6 +182,11 @@ export async function restoreUser(actor: Actor, id: string) {
     if (!user) throw notFound('User');
     if (user.status === 'ACTIVE') return { restored: false };
     await tx.user.update({ where: { id }, data: { status: 'ACTIVE', suspendedAt: null, suspendedReason: null } });
+    await notify(tx, id, {
+      type: 'account.restored',
+      title: 'Your account is active again',
+      body: 'An administrator restored your account. Welcome back.',
+    });
     await writeAudit(tx, {
       actorId: actor.id, ip: actor.ip, action: 'user.restore', entity: 'User', entityId: id,
       before: { status: user.status, reason: user.suspendedReason }, after: { status: 'ACTIVE' },

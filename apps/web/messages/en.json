@@ -260,22 +260,33 @@
     "memberSince": "Member since {date}",
     "roles": "Roles"
   },
-  "admin": {
-    "title": "Admin",
-    "backToSite": "Back to site",
-    "nav": {
-      "dashboard": "Dashboard",
-      "users": "Users",
-      "roles": "Roles & permissions",
-      "sports": "Sports",
-      "countries": "Countries",
-      "cities": "Cities",
-      "settings": "Settings",
-      "flags": "Feature flags",
-      "audit": "Audit logs",
-      "people": "People",
-      "catalog": "Catalog",
-      "platform": "Platform"
+  "notifications": {
+    "title": "Notifications",
+    "unread": "{count} unread",
+    "markAllRead": "Mark all as read",
+    "empty": "You're all caught up.",
+    "error": "We couldn't load your notifications.",
+    "retry": "Try again",
+    "new": "new",
+    "types": {
+      "account": {
+        "welcome": {
+          "title": "Welcome to RIVALA",
+          "body": "Your Rivala ID is {rivalaId}. It stays with you in every sport and season."
+        },
+        "password_changed": {
+          "title": "Your password was changed",
+          "body": "You were signed out everywhere. If this wasn't you, reset your password again and contact support."
+        },
+        "roles_changed": {
+          "title": "Your roles were updated",
+          "body": "An administrator changed your roles. You now have: {roles}."
+        },
+        "restored": {
+          "title": "Your account is active again",
+          "body": "An administrator restored your account. Welcome back."
+        }
+      }
     }
   }
 }
