@@ -87,7 +87,7 @@ async function topPlayers(seasonId: string | null): Promise<RankedPlayerDto[]> {
     include: { sport: sportSelect, player: { select: playerSelect } },
   });
   return rows.map((r) => ({
-    position: r.position,
+    position: r.position!, // filtered to ranked rows above
     previousPosition: r.previousPosition,
     points: Math.round(r.points),
     wins: r.wins,
@@ -106,7 +106,7 @@ async function topTeams(seasonId: string | null): Promise<RankedTeamDto[]> {
     include: { sport: sportSelect, team: { include: { city: { select: { name: true } } } } },
   });
   return rows.map((r) => ({
-    position: r.position,
+    position: r.position!, // filtered to ranked rows above
     previousPosition: r.previousPosition,
     points: Math.round(r.points),
     wins: r.wins,
@@ -159,7 +159,7 @@ async function featuredPlayer(playerId: string | null, seasonId: string | null):
   if (!player && seasonId) {
     // Fallback: the best-ranked player of the active season.
     ranking = await prisma.ranking.findFirst({
-      where: { seasonId, scope: 'GLOBAL', playerId: { not: null }, sport: { enabled: true, deletedAt: null } },
+      where: { seasonId, scope: 'GLOBAL', playerId: { not: null }, position: { not: null }, sport: { enabled: true, deletedAt: null } },
       orderBy: [{ position: 'asc' }, { points: 'desc' }],
       include: { sport: sportSelect },
     });

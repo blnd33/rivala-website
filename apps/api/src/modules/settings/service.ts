@@ -50,6 +50,15 @@ export const SETTING_SCHEMAS = {
     open: z.boolean().default(true),
     minAge: z.number().int().min(0).max(99).default(13),
   }),
+  teams: z.object({
+    /** Roster limit = the sport's team size × this factor. */
+    rosterFactor: z.number().min(1).max(5).default(2),
+    invitationDays: z.number().int().min(1).max(90).default(14),
+    transferCooldownDays: z.number().int().min(0).max(365).default(14),
+  }),
+  uploads: z.object({
+    maxBytes: z.number().int().min(100_000).max(20_000_000).default(5_242_880),
+  }),
   monetization: z.object({
     storeCommissionPercent: z.number().min(0).max(100).default(0),
     tournamentFeePercent: z.number().min(0).max(100).default(0),

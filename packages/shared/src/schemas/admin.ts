@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { rankingParametersSchemas } from './rankings';
 
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -46,6 +47,14 @@ export const sportInputSchema = z.object({
       parameters: z.record(z.string(), z.unknown()).default({}),
       minMatches: z.coerce.number().int().min(0).default(5),
       countFriendlies: z.boolean().default(false),
+    })
+    .superRefine((rule, ctx) => {
+      const parsed = rankingParametersSchemas[rule.method].safeParse(rule.parameters);
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          ctx.addIssue({ code: 'custom', path: ['parameters', ...issue.path.map(String)], message: issue.message });
+        }
+      }
     })
     .optional(),
   statDefinitions: uniqueKeys(

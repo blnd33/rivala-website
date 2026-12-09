@@ -20,44 +20,45 @@ enum UserStatus {
 }
 
 model User {
-  id                String     @id @default(uuid()) @db.Uuid
-  email             String     @unique
-  phone             String?    @unique
-  username          String     @unique
-  passwordHash      String
-  status            UserStatus @default(ACTIVE)
-  locale            String     @default("en")
-  theme             String     @default("dark")
-  emailVerifiedAt   DateTime?
-  phoneVerifiedAt   DateTime?
-  identityVerified  Boolean    @default(false)
-  twoFactorSecret   String?
-  lastLoginAt       DateTime?
-  suspendedAt       DateTime?
-  suspendedReason   String?
-  isDemo            Boolean    @default(false)
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
-  deletedAt         DateTime?
+  id               String     @id @default(uuid()) @db.Uuid
+  email            String     @unique
+  phone            String?    @unique
+  username         String     @unique
+  passwordHash     String
+  status           UserStatus @default(ACTIVE)
+  locale           String     @default("en")
+  theme            String     @default("dark")
+  emailVerifiedAt  DateTime?
+  phoneVerifiedAt  DateTime?
+  identityVerified Boolean    @default(false)
+  twoFactorSecret  String?
+  lastLoginAt      DateTime?
+  suspendedAt      DateTime?
+  suspendedReason  String?
+  isDemo           Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  deletedAt        DateTime?
 
-  profile           UserProfile?
-  player            Player?
-  roles             UserRole[]
-  sessions          Session[]
-  resetTokens       PasswordResetToken[]
-  oauthAccounts     OAuthAccount[]
-  auditLogs         AuditLog[]             @relation("AuditActor")
-  notifications     Notification[]
-  notificationPrefs NotificationPreference[]
-  following         Follower[]             @relation("FollowerUser")
-  newsArticles      NewsArticle[]
-  orders            Order[]
-  refereeProfile    Referee?
-  ownedVenues       Venue[]                @relation("VenueOwner")
-  organizedTournaments Tournament[]        @relation("TournamentOrganizer")
-  disputesFiled     MatchDispute[]         @relation("DisputeFiler")
-  resultsSubmitted  MatchResult[]          @relation("ResultSubmitter")
-  resultsApproved   MatchResult[]          @relation("ResultApprover")
+  profile              UserProfile?
+  player               Player?
+  roles                UserRole[]
+  sessions             Session[]
+  resetTokens          PasswordResetToken[]
+  oauthAccounts        OAuthAccount[]
+  auditLogs            AuditLog[]               @relation("AuditActor")
+  notifications        Notification[]
+  notificationPrefs    NotificationPreference[]
+  following            Follower[]               @relation("FollowerUser")
+  newsArticles         NewsArticle[]
+  orders               Order[]
+  refereeProfile       Referee?
+  ownedVenues          Venue[]                  @relation("VenueOwner")
+  organizedTournaments Tournament[]             @relation("TournamentOrganizer")
+  disputesFiled        MatchDispute[]           @relation("DisputeFiler")
+  resultsSubmitted     MatchResult[]            @relation("ResultSubmitter")
+  resultsApproved      MatchResult[]            @relation("ResultApprover")
+  mediaAssets          MediaAsset[]
 
   @@index([status])
   @@index([createdAt])
@@ -73,7 +74,7 @@ model UserProfile {
   avatarUrl   String?
   coverUrl    String?
   bio         String?
-  /// Which personal fields are public: { dateOfBirth: false, city: true }
+  /// Which personal fields are public: { showAge: false, showCity: true, showFollowers: true }
   privacy     Json      @default("{}")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -346,19 +347,19 @@ model Player {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
-  sports             PlayerSport[]
-  statistics         PlayerStatistic[]
-  teamMemberships    TeamMember[]
-  teamInvitations    TeamInvitation[]
-  tournamentEntries  TournamentParticipant[]
+  user                User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sports              PlayerSport[]
+  statistics          PlayerStatistic[]
+  teamMemberships     TeamMember[]
+  teamInvitations     TeamInvitation[]
+  tournamentEntries   TournamentParticipant[]
   matchParticipations MatchParticipant[]
-  matchEvents        MatchEvent[]
-  rankings           Ranking[]
-  rankingHistory     RankingHistory[]
-  achievements       PlayerAchievement[]
-  awards             AwardWinner[]
-  followers          Follower[]          @relation("FollowedPlayer")
+  matchEvents         MatchEvent[]
+  rankings            Ranking[]
+  rankingHistory      RankingHistory[]
+  achievements        PlayerAchievement[]
+  awards              AwardWinner[]
+  followers           Follower[]              @relation("FollowedPlayer")
 }
 
 model PlayerSport {
@@ -410,17 +411,17 @@ model Team {
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
-  sport             Sport                   @relation(fields: [sportId], references: [id], onDelete: Restrict)
-  country           Country?                @relation(fields: [countryId], references: [id], onDelete: SetNull)
-  city              City?                   @relation(fields: [cityId], references: [id], onDelete: SetNull)
-  members           TeamMember[]
-  invitations       TeamInvitation[]
-  tournamentEntries TournamentParticipant[]
+  sport               Sport                   @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  country             Country?                @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  city                City?                   @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  members             TeamMember[]
+  invitations         TeamInvitation[]
+  tournamentEntries   TournamentParticipant[]
   matchParticipations MatchParticipant[]
-  rankings          Ranking[]
-  rankingHistory    RankingHistory[]
-  achievements      TeamAchievement[]
-  awards            AwardWinner[]
+  rankings            Ranking[]
+  rankingHistory      RankingHistory[]
+  achievements        TeamAchievement[]
+  awards              AwardWinner[]
 
   @@index([sportId])
   @@index([cityId])
@@ -464,14 +465,16 @@ enum InvitationStatus {
 }
 
 model TeamInvitation {
-  id        String           @id @default(uuid()) @db.Uuid
-  teamId    String           @db.Uuid
-  playerId  String           @db.Uuid
-  kind      InvitationKind
-  status    InvitationStatus @default(PENDING)
-  message   String?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id          String           @id @default(uuid()) @db.Uuid
+  teamId      String           @db.Uuid
+  playerId    String           @db.Uuid
+  kind        InvitationKind
+  status      InvitationStatus @default(PENDING)
+  message     String?
+  expiresAt   DateTime
+  createdById String?          @db.Uuid
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -496,31 +499,31 @@ model Follower {
 // ───────────────────────────── Venues ─────────────────────────────
 
 model Venue {
-  id            String    @id @default(uuid()) @db.Uuid
-  name          String
-  slug          String    @unique
-  logoUrl       String?
-  coverUrl      String?
-  gallery       String[]  @default([])
-  countryId     String?   @db.Uuid
-  cityId        String?   @db.Uuid
-  address       String?
-  latitude      Float?
-  longitude     Float?
-  phone         String?
-  email         String?
-  website       String?
-  socials       Json      @default("{}")
-  openingHours  Json      @default("{}")
-  bookingUrl    String?
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  slug         String    @unique
+  logoUrl      String?
+  coverUrl     String?
+  gallery      String[]  @default([])
+  countryId    String?   @db.Uuid
+  cityId       String?   @db.Uuid
+  address      String?
+  latitude     Float?
+  longitude    Float?
+  phone        String?
+  email        String?
+  website      String?
+  socials      Json      @default("{}")
+  openingHours Json      @default("{}")
+  bookingUrl   String?
   /// Reference in an external booking system (future CODA integration)
-  externalRef   String?
-  verified      Boolean   @default(false)
-  ownerId       String?   @db.Uuid
-  isDemo        Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  deletedAt     DateTime?
+  externalRef  String?
+  verified     Boolean   @default(false)
+  ownerId      String?   @db.Uuid
+  isDemo       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
 
   owner       User?        @relation("VenueOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   country     Country?     @relation(fields: [countryId], references: [id], onDelete: SetNull)
@@ -552,17 +555,17 @@ enum SeasonStatus {
 }
 
 model Season {
-  id            String       @id @default(uuid()) @db.Uuid
-  name          String
-  slug          String       @unique
-  startsAt      DateTime
-  endsAt        DateTime
-  status        SeasonStatus @default(DRAFT)
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String       @unique
+  startsAt    DateTime
+  endsAt      DateTime
+  status      SeasonStatus @default(DRAFT)
   /// { reset: "soft", carryoverPercent: 50 }
-  carryover     Json         @default("{}")
-  publishedAt   DateTime?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  carryover   Json         @default("{}")
+  publishedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   tournaments    Tournament[]
   matches        Match[]
@@ -601,32 +604,32 @@ enum TournamentStatus {
 }
 
 model Tournament {
-  id                  String           @id @default(uuid()) @db.Uuid
-  name                String
-  slug                String           @unique
-  sportId             String           @db.Uuid
-  seasonId            String?          @db.Uuid
-  organizerId         String?          @db.Uuid
-  venueId             String?          @db.Uuid
-  cityId              String?          @db.Uuid
-  coverUrl            String?
-  description         String?
-  rules               String?
-  format              TournamentFormat
-  participantKind     ParticipantKind
-  status              TournamentStatus @default(DRAFT)
-  registrationOpensAt DateTime?
+  id                   String           @id @default(uuid()) @db.Uuid
+  name                 String
+  slug                 String           @unique
+  sportId              String           @db.Uuid
+  seasonId             String?          @db.Uuid
+  organizerId          String?          @db.Uuid
+  venueId              String?          @db.Uuid
+  cityId               String?          @db.Uuid
+  coverUrl             String?
+  description          String?
+  rules                String?
+  format               TournamentFormat
+  participantKind      ParticipantKind
+  status               TournamentStatus @default(DRAFT)
+  registrationOpensAt  DateTime?
   registrationClosesAt DateTime?
-  startsAt            DateTime
-  endsAt              DateTime?
-  maxParticipants     Int
-  entryFee            Decimal?         @db.Decimal(12, 2)
-  currency            String           @default("IQD")
-  prizePool           String?
-  isDemo              Boolean          @default(false)
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
-  deletedAt           DateTime?
+  startsAt             DateTime
+  endsAt               DateTime?
+  maxParticipants      Int
+  entryFee             Decimal?         @db.Decimal(12, 2)
+  currency             String           @default("IQD")
+  prizePool            String?
+  isDemo               Boolean          @default(false)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  deletedAt            DateTime?
 
   sport        Sport                   @relation(fields: [sportId], references: [id], onDelete: Restrict)
   season       Season?                 @relation(fields: [seasonId], references: [id], onDelete: SetNull)
@@ -664,9 +667,9 @@ model TournamentParticipant {
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
-  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  player     Player?    @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  team       Team?      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  tournament   Tournament             @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  player       Player?                @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  team         Team?                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
   groupEntries TournamentGroupEntry[]
 
   @@unique([tournamentId, playerId])
@@ -781,13 +784,13 @@ enum MatchKind {
 }
 
 model Referee {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @unique @db.Uuid
-  sportIds   String[] @default([]) @db.Uuid
-  licenseNo  String?
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  sportIds  String[] @default([]) @db.Uuid
+  licenseNo String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   matches Match[]
@@ -814,18 +817,18 @@ model Match {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
-  sport        Sport              @relation(fields: [sportId], references: [id], onDelete: Restrict)
-  tournament   Tournament?        @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
-  stage        TournamentStage?   @relation(fields: [stageId], references: [id], onDelete: SetNull)
-  group        TournamentGroup?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  season       Season?            @relation(fields: [seasonId], references: [id], onDelete: SetNull)
-  venue        Venue?             @relation(fields: [venueId], references: [id], onDelete: SetNull)
-  referee      Referee?           @relation(fields: [refereeId], references: [id], onDelete: SetNull)
-  participants MatchParticipant[]
-  events       MatchEvent[]
-  results      MatchResult[]
-  disputes     MatchDispute[]
-  bracket      TournamentBracket?
+  sport          Sport              @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  tournament     Tournament?        @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  stage          TournamentStage?   @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  group          TournamentGroup?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  season         Season?            @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  venue          Venue?             @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  referee        Referee?           @relation(fields: [refereeId], references: [id], onDelete: SetNull)
+  participants   MatchParticipant[]
+  events         MatchEvent[]
+  results        MatchResult[]
+  disputes       MatchDispute[]
+  bracket        TournamentBracket?
   rankingHistory RankingHistory[]
 
   @@index([status, scheduledAt])
@@ -859,16 +862,16 @@ model MatchParticipant {
 }
 
 model MatchEvent {
-  id        String    @id @default(uuid()) @db.Uuid
-  matchId   String    @db.Uuid
+  id        String     @id @default(uuid()) @db.Uuid
+  matchId   String     @db.Uuid
   type      String
   side      MatchSide?
-  playerId  String?   @db.Uuid
+  playerId  String?    @db.Uuid
   minute    Int?
   /// Free-form payload: { set: 2, game: 5 } or { assistPlayerId }
-  data      Json      @default("{}")
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  data      Json       @default("{}")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 
   match  Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
   player Player? @relation(fields: [playerId], references: [id], onDelete: SetNull)
@@ -950,7 +953,8 @@ model Ranking {
   scopeRef         String       @default("global")
   playerId         String?      @db.Uuid
   teamId           String?      @db.Uuid
-  position         Int
+  /// Null while provisional (fewer than the rule's minMatches)
+  position         Int?
   previousPosition Int?
   points           Float
   matches          Int          @default(0)
@@ -958,7 +962,12 @@ model Ranking {
   losses           Int          @default(0)
   draws            Int          @default(0)
   streak           Int          @default(0)
+  /// Goals, sets or frames won and conceded, for SEASONAL tie-breaks
+  scoreFor         Int          @default(0)
+  scoreAgainst     Int          @default(0)
   provisional      Boolean      @default(true)
+  /// Reached minMatches in this sport at some point; carried between seasons
+  established      Boolean      @default(false)
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
@@ -973,20 +982,20 @@ model Ranking {
 }
 
 model RankingHistory {
-  id          String   @id @default(uuid()) @db.Uuid
-  sportId     String   @db.Uuid
-  seasonId    String   @db.Uuid
-  playerId    String?  @db.Uuid
-  teamId      String?  @db.Uuid
-  matchId     String?  @db.Uuid
-  pointsBefore Float
-  pointsAfter  Float
+  id             String   @id @default(uuid()) @db.Uuid
+  sportId        String   @db.Uuid
+  seasonId       String   @db.Uuid
+  playerId       String?  @db.Uuid
+  teamId         String?  @db.Uuid
+  matchId        String?  @db.Uuid
+  pointsBefore   Float
+  pointsAfter    Float
   positionBefore Int?
   positionAfter  Int?
   /// Human-readable reason, required for every change
-  reason      String
-  actorId     String?  @db.Uuid
-  createdAt   DateTime @default(now())
+  reason         String
+  actorId        String?  @db.Uuid
+  createdAt      DateTime @default(now())
 
   season Season  @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   player Player? @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -1111,23 +1120,23 @@ model NewsCategory {
 }
 
 model NewsArticle {
-  id          String        @id @default(uuid()) @db.Uuid
-  title       String
-  slug        String        @unique
-  excerpt     String
-  content     String
-  coverUrl    String?
-  gallery     String[]      @default([])
-  categoryId  String        @db.Uuid
-  authorId    String?       @db.Uuid
-  status      ArticleStatus @default(DRAFT)
-  publishedAt DateTime?
-  seoTitle    String?
+  id             String        @id @default(uuid()) @db.Uuid
+  title          String
+  slug           String        @unique
+  excerpt        String
+  content        String
+  coverUrl       String?
+  gallery        String[]      @default([])
+  categoryId     String        @db.Uuid
+  authorId       String?       @db.Uuid
+  status         ArticleStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
   seoDescription String?
-  isDemo      Boolean       @default(false)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  deletedAt   DateTime?
+  isDemo         Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
 
   category NewsCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   author   User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
@@ -1181,20 +1190,20 @@ enum OrderStatus {
 }
 
 model Order {
-  id            String      @id @default(uuid()) @db.Uuid
-  number        String      @unique
-  userId        String      @db.Uuid
-  status        OrderStatus @default(REQUESTED)
-  paymentMethod String      @default("CASH_ON_DELIVERY")
-  total         Decimal     @db.Decimal(12, 2)
-  currency      String      @default("IQD")
-  shippingName  String
-  shippingPhone String
+  id              String      @id @default(uuid()) @db.Uuid
+  number          String      @unique
+  userId          String      @db.Uuid
+  status          OrderStatus @default(REQUESTED)
+  paymentMethod   String      @default("CASH_ON_DELIVERY")
+  total           Decimal     @db.Decimal(12, 2)
+  currency        String      @default("IQD")
+  shippingName    String
+  shippingPhone   String
   shippingAddress String
-  cityId        String?     @db.Uuid
-  note          String?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  cityId          String?     @db.Uuid
+  note            String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   user  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   items OrderItem[]
@@ -1319,4 +1328,27 @@ model SubscriptionPlan {
   active    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+enum MediaKind {
+  AVATAR
+  COVER
+  TEAM_LOGO
+  TEAM_COVER
+}
+
+/// An image the API encoded and stored. The file lives at `path` in the media storage.
+model MediaAsset {
+  id          String    @id @default(uuid()) @db.Uuid
+  ownerUserId String?   @db.Uuid
+  kind        MediaKind
+  path        String    @unique
+  bytes       Int
+  width       Int
+  height      Int
+  createdAt   DateTime  @default(now())
+
+  owner User? @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+
+  @@index([ownerUserId])
 }
