@@ -79,13 +79,15 @@ const scorers: Record<string, (homeWon: boolean) => Score> = {
   'e-sports': (hw) => { const w = int(2, 6); const l = int(0, w - 1); return { home: hw ? w : l, away: hw ? l : w, breakdown: {} }; },
 };
 
-async function main() {
+/** Loads the demo world. Returns false when demo data is already present. */
+export async function seedDemo(log: (msg: string) => void = console.log): Promise<boolean> {
+  seed = 20261208;
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Refusing to load demo data with NODE_ENV=production.');
   }
   if (await prisma.user.count({ where: { isDemo: true } })) {
-    console.log('Demo data is already loaded. Run `npm run db:purge:demo` first to reload it.');
-    return;
+    log('Demo data is already loaded. Run `npm run db:purge:demo` first to reload it.');
+    return false;
   }
   await bootstrap(() => undefined);
 
@@ -143,7 +145,7 @@ async function main() {
     players.push({ id: user.player!.id, userId: user.id, name: `${n.first} ${n.last}`, cityId: city.id });
     skill.set(user.player!.id, 1000 + rng() * 600);
   }
-  console.log(`✓ ${players.length} players (password for every demo account: ${password})`);
+  log(`✓ ${players.length} players (password for every demo account: ${password})`);
 
   // ─────────── Sports per player ───────────
   const pools: Record<string, typeof players> = {};
@@ -223,7 +225,7 @@ async function main() {
     teams.push({ id: team.id, name: def.name, sport: def.sport, members });
   }
   const teamByName = new Map(teams.map((t) => [t.name, t]));
-  console.log(`✓ ${teams.length} teams`);
+  log(`✓ ${teams.length} teams`);
 
   // ─────────── Venues ───────────
   const venues: { id: string; name: string }[] = [];
@@ -239,7 +241,7 @@ async function main() {
     );
   }
   const venueByName = new Map(venues.map((v) => [v.name, v]));
-  console.log(`✓ ${venues.length} venues`);
+  log(`✓ ${venues.length} venues`);
 
   // ─────────── Tournaments ───────────
   const sponsors = await Promise.all(
@@ -306,7 +308,7 @@ async function main() {
   for (const [i, t] of volleyTeams.entries()) {
     await prisma.tournamentParticipant.create({ data: { tournamentId: volleyLeague.id, teamId: t.id, status: 'APPROVED', finalPlace: i + 1 } });
   }
-  console.log('✓ 5 tournaments with registrations and sponsors');
+  log('✓ 5 tournaments with registrations and sponsors');
 
   // ─────────── Matches, results and rankings ───────────
   const venueForSport = (slug: string) => venues.find((v) => VENUES.find((d) => d.name === v.name)!.sports.includes(slug)) ?? null;
@@ -366,7 +368,7 @@ async function main() {
     await applyAll(lastSeason);
     await prisma.season.update({ where: { id: prior.id }, data: { status: 'CLOSED' } });
     const activated = await activateSeason({ id: null }, season.id);
-    console.log(`✓ Season ${year} closed with ${lastSeason.length} results; ${activated.carried.rows} ratings carried into ${season.name}`);
+    log(`✓ Season ${year} closed with ${lastSeason.length} results; ${activated.carried.rows} ratings carried into ${season.name}`);
   }
 
   // This season.
@@ -502,7 +504,7 @@ async function main() {
       isDemo: true, scheduledAt: daysAhead(5, 18), participants: { create: [{ side: 'HOME', teamId: h11.id }, { side: 'AWAY', teamId: a11.id }] },
     },
   });
-  console.log(`✓ ${matchCount} completed matches, 3 live, 8 upcoming, ${historyCount} ranking history entries this season`);
+  log(`✓ ${matchCount} completed matches, 3 live, 8 upcoming, ${historyCount} ranking history entries this season`);
 
   // ─────────── Achievements & awards ───────────
   const ach = new Map((await prisma.achievement.findMany()).map((x) => [x.key, x.id]));
@@ -528,7 +530,7 @@ async function main() {
   await prisma.teamAchievement.create({ data: { teamId: champion.id, achievementId: ach.get('tournament-champion')!, earnedAt: daysAgo(20), context: { tournament: volleyLeague.name } } });
   const potT = await prisma.award.findUniqueOrThrow({ where: { key: 'player-of-the-tournament' } });
   await prisma.awardWinner.create({ data: { awardId: potT.id, playerId: champion.members[0], tournamentId: volleyLeague.id, seasonId: season.id, awardedAt: daysAgo(20) } });
-  console.log(`✓ ${playerAch.length} player achievements, 1 team title, 1 award`);
+  log(`✓ ${playerAch.length} player achievements, 1 team title, 1 award`);
 
   // ─────────── News ───────────
   const cats = new Map((await prisma.newsCategory.findMany()).map((x) => [x.name, x.id]));
@@ -540,7 +542,7 @@ async function main() {
       },
     });
   }
-  console.log(`✓ ${NEWS.length} news articles`);
+  log(`✓ ${NEWS.length} news articles`);
 
   // ─────────── Homepage settings ───────────
   const topPadel = await prisma.ranking.findFirst({ where: { seasonId: season.id, scope: 'GLOBAL', sport: { slug: 'padel' }, playerId: { not: null }, position: { not: null } }, orderBy: { position: 'asc' } });
@@ -560,13 +562,16 @@ async function main() {
   });
   invalidateSettings();
   void cueMasters;
-  console.log('✓ homepage banners and featured content');
-  console.log(`\nDemo data loaded. Sign in as any demo player, e.g. ${players[0].name.toLowerCase().replace(' ', '.')}@demo.rivala.app / ${password}`);
+  log('✓ homepage banners and featured content');
+  log(`\nDemo data loaded. Sign in as any demo player, e.g. ${players[0].name.toLowerCase().replace(' ', '.')}@demo.rivala.app / ${password}`);
+  return true;
 }
 
-main()
-  .catch((err) => {
-    console.error(err);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+if (process.argv[1]?.endsWith('demo.ts')) {
+  seedDemo()
+    .catch((err) => {
+      console.error(err);
+      process.exitCode = 1;
+    })
+    .finally(() => prisma.$disconnect());
+}
