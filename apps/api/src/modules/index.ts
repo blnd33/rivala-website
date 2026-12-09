@@ -7,6 +7,7 @@ import { adminLocationRoutes, publicLocationRoutes } from './locations/routes';
 import { adminSettingsRoutes, publicSettingsRoutes } from './settings/routes';
 import { adminDashboardRoutes, publicHomeRoutes } from './home/routes';
 import { notificationRoutes } from './notifications/routes';
+import { adminSeasonRoutes, publicSeasonRoutes } from './seasons/routes';
 
 /** Registers every feature module under /api/v1. */
 export async function registerModules(v1: FastifyInstance) {
@@ -15,6 +16,7 @@ export async function registerModules(v1: FastifyInstance) {
   await v1.register(publicSettingsRoutes);
   await v1.register(publicHomeRoutes);
   await v1.register(notificationRoutes);
+  await v1.register(publicSeasonRoutes);
 
   await v1.register(
     async (admin) => {
@@ -25,6 +27,7 @@ export async function registerModules(v1: FastifyInstance) {
       await admin.register(adminLocationRoutes);
       await admin.register(adminSettingsRoutes);
       await admin.register(adminDashboardRoutes);
+      await admin.register(adminSeasonRoutes);
     },
     { prefix: '/admin' },
   );
