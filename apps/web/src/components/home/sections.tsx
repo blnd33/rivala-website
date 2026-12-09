@@ -19,9 +19,9 @@ import { Card, SectionHeading } from '@/components/ui/card';
 import { Photo } from '@/components/ui/photo';
 import { EmptyState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
-import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { formatDate, formatNumber } from '@/lib/format';
 import { CountUp } from './count-up';
-import { MatchCard } from './match-card';
+import { MatchCard, matchMeta } from './match-card';
 import { PlayerBoard, TeamBoard } from './ranking-board';
 
 function Section({ id, className, children }: { id: string; className?: string; children: React.ReactNode }) {
@@ -30,10 +30,6 @@ function Section({ id, className, children }: { id: string; className?: string; 
       <div className="wrap">{children}</div>
     </section>
   );
-}
-
-function matchMeta(m: MatchCardDto, locale: string) {
-  return [m.tournament, m.venue ?? m.city, formatDateTime(m.scheduledAt, locale)].filter(Boolean).join(' · ');
 }
 
 /* 2 — Select your sport */

@@ -31,8 +31,9 @@ async function pickLocale(): Promise<Locale> {
   return DEFAULT_LOCALE;
 }
 
-export default getRequestConfig(async () => {
-  const locale = await pickLocale();
+export default getRequestConfig(async ({ locale: requested }) => {
+  // An explicit locale (e.g. a share image rendered for ?locale=ckb) wins over cookie and browser.
+  const locale = isLocale(requested) ? requested : await pickLocale();
   const english = (await import('../../messages/en.json')).default as Messages;
   const messages =
     locale === 'en' ? english : mergeMessages(english, (await import(`../../messages/${locale}.json`)).default as Messages);

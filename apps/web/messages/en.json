@@ -412,5 +412,66 @@
     "NO_RANKING_RULE": "This sport has no ranking rule.",
     "INVALID_RANKING_RULE": "The ranking rule's parameters are invalid.",
     "METHOD_UNAVAILABLE": "That ranking method isn't available yet."
+  },
+  "directory": {
+    "sport": "Sport",
+    "city": "City",
+    "allSports": "All sports",
+    "allCities": "All cities",
+    "apply": "Filter"
+  },
+  "players": {
+    "title": "Players",
+    "subtitle": "Every competitor on RIVALA. Search by name or Rivala ID.",
+    "search": "Name or Rivala ID",
+    "count": "{count, plural, =0 {No players} one {# player} other {# players}}",
+    "empty": "No players match these filters.",
+    "unranked": "Not ranked yet",
+    "provisional": "Provisional",
+    "positionLabel": "Position {position}",
+    "points": "{points} pts",
+    "record": "{wins}W {draws}D {losses}L",
+    "new": "New",
+    "noRanking": "No ranking in this sport yet this season.",
+    "scope": {
+      "GLOBAL": "Global"
+    },
+    "follow": "Follow",
+    "following": "Following",
+    "editProfile": "Edit profile",
+    "shareCard": "Player card",
+    "age": "{age} years old",
+    "followers": "{count, plural, one {# follower} other {# followers}}",
+    "joined": "Joined {date}",
+    "metaDescription": "{name} on {brand}: rankings, results and teams.",
+    "sportsLabel": "Sports",
+    "primary": "primary sport",
+    "standing": "Standing",
+    "rating": "Rating this season",
+    "chartEmpty": "The chart appears after a few rated matches.",
+    "kind": {
+      "match": "Match",
+      "carryover": "Season carryover",
+      "adjustment": "Adjusted by RIVALA"
+    },
+    "stats": "Stats",
+    "recentResults": "Recent results",
+    "noResults": "No results yet.",
+    "about": "About",
+    "teams": "Teams",
+    "noTeams": "Not in a team.",
+    "former": "former",
+    "noSports": "This player hasn't picked a sport yet.",
+    "role": {
+      "CAPTAIN": "Captain",
+      "VICE_CAPTAIN": "Vice-captain",
+      "MEMBER": "Member"
+    },
+    "card": {
+      "global": "Global rank",
+      "provisional": "Provisional",
+      "points": "Points",
+      "record": "W-D-L"
+    }
   }
 }

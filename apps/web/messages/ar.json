@@ -412,5 +412,66 @@
     "NO_RANKING_RULE": "لا توجد قاعدة تصنيف لهذه الرياضة.",
     "INVALID_RANKING_RULE": "معاملات قاعدة التصنيف غير صالحة.",
     "METHOD_UNAVAILABLE": "طريقة التصنيف هذه غير متاحة بعد."
+  },
+  "directory": {
+    "sport": "الرياضة",
+    "city": "المدينة",
+    "allSports": "كل الرياضات",
+    "allCities": "كل المدن",
+    "apply": "تصفية"
+  },
+  "players": {
+    "title": "اللاعبون",
+    "subtitle": "كل المتنافسين على RIVALA. ابحث بالاسم أو برقم RIVALA.",
+    "search": "الاسم أو رقم RIVALA",
+    "count": "{count, plural, =0 {لا يوجد لاعبون} one {لاعب واحد} two {لاعبان} few {# لاعبين} many {# لاعباً} other {# لاعب}}",
+    "empty": "لا يوجد لاعبون يطابقون هذه التصفية.",
+    "unranked": "غير مصنف بعد",
+    "provisional": "مؤقت",
+    "positionLabel": "المركز {position}",
+    "points": "{points} نقطة",
+    "record": "{wins} فوز {draws} تعادل {losses} خسارة",
+    "new": "جديد",
+    "noRanking": "لا يوجد تصنيف في هذه الرياضة هذا الموسم بعد.",
+    "scope": {
+      "GLOBAL": "عالمي"
+    },
+    "follow": "متابعة",
+    "following": "تتابعه",
+    "editProfile": "تعديل الملف",
+    "shareCard": "بطاقة اللاعب",
+    "age": "{age} سنة",
+    "followers": "{count, plural, one {متابع واحد} two {متابعان} few {# متابعين} many {# متابعاً} other {# متابع}}",
+    "joined": "انضم في {date}",
+    "metaDescription": "{name} على {brand}: التصنيفات والنتائج والفرق.",
+    "sportsLabel": "الرياضات",
+    "primary": "الرياضة الأساسية",
+    "standing": "الترتيب",
+    "rating": "التقييم هذا الموسم",
+    "chartEmpty": "يظهر الرسم البياني بعد بضع مباريات مصنفة.",
+    "kind": {
+      "match": "مباراة",
+      "carryover": "ترحيل من الموسم السابق",
+      "adjustment": "تعديل من RIVALA"
+    },
+    "stats": "الإحصائيات",
+    "recentResults": "آخر النتائج",
+    "noResults": "لا توجد نتائج بعد.",
+    "about": "نبذة",
+    "teams": "الفرق",
+    "noTeams": "ليس في فريق.",
+    "former": "سابق",
+    "noSports": "لم يختر هذا اللاعب رياضة بعد.",
+    "role": {
+      "CAPTAIN": "القائد",
+      "VICE_CAPTAIN": "نائب القائد",
+      "MEMBER": "عضو"
+    },
+    "card": {
+      "global": "الترتيب العالمي",
+      "provisional": "مؤقت",
+      "points": "النقاط",
+      "record": "ف-ت-خ"
+    }
   }
 }

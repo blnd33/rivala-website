@@ -412,5 +412,66 @@
     "NO_RANKING_RULE": "ڤی وەرزشی یاسایا ڕیزبەندیێ نینە.",
     "INVALID_RANKING_RULE": "پارامیتەرێن یاسایا ڕیزبەندیێ نە دروستن.",
     "METHOD_UNAVAILABLE": "ئەو شێوازێ ڕیزبەندیێ هێشتا بەردەست نینە."
+  },
+  "directory": {
+    "sport": "وەرزش",
+    "city": "باژێر",
+    "allSports": "هەمی وەرزش",
+    "allCities": "هەمی باژێر",
+    "apply": "پاڵاوتن"
+  },
+  "players": {
+    "title": "یاریکەر",
+    "subtitle": "هەمی کێبڕکێکەرێن RIVALA. ب ناڤی یان ناسنامەیا RIVALA بگەڕە.",
+    "search": "ناڤ یان ناسنامەیا RIVALA",
+    "count": "{count, plural, =0 {چ یاریکەر نینن} one {# یاریکەر} other {# یاریکەر}}",
+    "empty": "چ یاریکەر دگەل ڤێ پاڵاوتنێ ناگونجن.",
+    "unranked": "هێشتا نەهاتیە ڕیزبەندکرن",
+    "provisional": "دەمکی",
+    "positionLabel": "پلەیا {position}",
+    "points": "{points} خال",
+    "record": "{wins} سەرکەفتن {draws} وەکهەڤ {losses} شکەستن",
+    "new": "نوو",
+    "noRanking": "هێشتا د ڤی وەرزی دا ڕیزبەندی د ڤی وەرزشی دا نینە.",
+    "scope": {
+      "GLOBAL": "جیهانی"
+    },
+    "follow": "شوینکەفتن",
+    "following": "تو شوینا وی دکەڤی",
+    "editProfile": "گوهۆڕینا پرۆفایلێ",
+    "shareCard": "کارتا یاریکەری",
+    "age": "{age} سال",
+    "followers": "{count, plural, one {# شوینکەفتی} other {# شوینکەفتی}}",
+    "joined": "بەشدار بوو ل {date}",
+    "metaDescription": "{name} ل {brand}: ڕیزبەندی، ئەنجام و تیم.",
+    "sportsLabel": "وەرزش",
+    "primary": "وەرزشێ سەرەکی",
+    "standing": "جهـ",
+    "rating": "هەلسەنگاندنا ڤی وەرزی",
+    "chartEmpty": "هێلکاری پشتی چەند یاریێن هەلسەنگاندی دیار دبیت.",
+    "kind": {
+      "match": "یاری",
+      "carryover": "ڤەگوهاستن ژ وەرزێ بەری",
+      "adjustment": "گوهۆڕین ژ لایێ RIVALA"
+    },
+    "stats": "ئامار",
+    "recentResults": "دوماهیک ئەنجام",
+    "noResults": "هێشتا چ ئەنجام نینن.",
+    "about": "دەربارە",
+    "teams": "تیم",
+    "noTeams": "نە د تیمەکێ دایە.",
+    "former": "بەرێ",
+    "noSports": "ڤی یاریکەری هێشتا وەرزشەک هەلنەبژارتیە.",
+    "role": {
+      "CAPTAIN": "کاپتن",
+      "VICE_CAPTAIN": "جهگرێ کاپتنی",
+      "MEMBER": "ئەندام"
+    },
+    "card": {
+      "global": "پلەیا جیهانی",
+      "provisional": "دەمکی",
+      "points": "خال",
+      "record": "س-و-ش"
+    }
   }
 }

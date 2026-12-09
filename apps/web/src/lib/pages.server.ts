@@ -1,6 +1,7 @@
 import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import type { MeDto, SportDto, SportWithFieldsDto } from '@rivala/shared';
+import { ApiError } from './api-error';
 import { apiGet, apiTry } from './api.server';
 import { getMe, getSettings } from './site';
 
@@ -27,4 +28,14 @@ export async function sportsWithFields(): Promise<SportWithFieldsDto[]> {
 /** Search params arrive as string | string[]; pages only ever want one value. */
 export function one(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v || undefined;
+}
+
+/** GET that turns the API's 404 into this page's 404. */
+export async function apiOr404<T>(path: string): Promise<T> {
+  try {
+    return await apiGet<T>(path);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) notFound();
+    throw err;
+  }
 }

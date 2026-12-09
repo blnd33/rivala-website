@@ -94,8 +94,12 @@ export function carriedPoints(carryover: SeasonCarryover, initial: number, old: 
  * season into a newly active one. Points tables (SEASONAL) always start empty, and a hard reset
  * starts everyone at the rule's initial value, so neither writes rows.
  */
-async function carryOver(tx: Tx, season: { id: string; carryover: unknown }, actorId: string | null) {
+async function carryOver(tx: Tx, season: { id: string; carryover: unknown; startsAt: Date }, actorId: string | null) {
   const carryover = seasonCarryoverSchema.parse(season.carryover ?? {});
+  // Carried points are where the season starts, so the history row sits at the season's start
+  // (or now, when a season is activated before its start date).
+  const now = new Date();
+  const at = season.startsAt < now ? season.startsAt : now;
   const from = await tx.season.findFirst({ where: { status: { in: ['CLOSED', 'ARCHIVED'] }, id: { not: season.id } }, orderBy: { endsAt: 'desc' } });
   if (!from || carryover.reset === 'hard') return { from: from?.id ?? null, rows: 0 };
 
@@ -114,6 +118,7 @@ async function carryOver(tx: Tx, season: { id: string; carryover: unknown }, act
         established: r.established,
         fromSeasonId: from.id,
         actorId,
+        at,
       });
       rows += 1;
     }

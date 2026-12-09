@@ -3,6 +3,12 @@ import { SportIcon } from '@/components/brand/sport-icon';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
+import { formatDateTime } from '@/lib/format';
+
+/** "Tournament · Venue · date" line under a match card. */
+export function matchMeta(m: MatchCardDto, locale: string) {
+  return [m.tournament, m.venue ?? m.city, formatDateTime(m.scheduledAt, locale)].filter(Boolean).join(' · ');
+}
 
 function winner(match: MatchCardDto): 'home' | 'away' | null {
   if (match.status !== 'COMPLETED' || match.home.score === null || match.away.score === null) return null;
