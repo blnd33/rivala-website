@@ -187,3 +187,107 @@ export interface PublicSettingsDto {
   locales: string[];
   flags: Record<string, boolean>;
 }
+
+// ── Phase 2: players, teams, rankings ──
+
+export interface PlayerSummaryDto {
+  id: string;
+  rivalaId: string;
+  /** Used in profile links: /players/<handle>. */
+  handle: string;
+  fullName: string;
+  avatarUrl: string | null;
+  /** Null when the player hides their city. */
+  city: string | null;
+}
+
+export interface PlayerSportDto {
+  sport: { id: string; slug: string; name: string; icon: string; type: 'INDIVIDUAL' | 'DOUBLES' | 'TEAM' };
+  isPrimary: boolean;
+  /** Registration answers with the field labels at the time of reading. */
+  details: { key: string; label: string; value: string | number }[];
+}
+
+export interface PlayerTeamDto {
+  team: { slug: string; name: string; logoUrl: string | null; archived: boolean };
+  sport: { slug: string; name: string };
+  role: 'CAPTAIN' | 'VICE_CAPTAIN' | 'MEMBER';
+  number: number | null;
+  position: string | null;
+  joinedAt: string;
+  leftAt: string | null;
+}
+
+/** A player as anyone may see them. Hidden fields are left out, not set to null. */
+export interface PublicPlayerDto extends PlayerSummaryDto {
+  headline: string | null;
+  bio: string | null;
+  coverUrl: string | null;
+  country?: string | null;
+  age?: number;
+  followers?: number;
+  joinedAt: string;
+  sports: PlayerSportDto[];
+  teams: PlayerTeamDto[];
+  viewer: { isSelf: boolean; following: boolean };
+}
+
+export interface PlayerCardDto extends PlayerSummaryDto {
+  sport: { slug: string; name: string; icon: string } | null;
+  ranking: { position: number | null; points: number; provisional: boolean } | null;
+}
+
+export interface ScopeRankingDto {
+  scope: 'GLOBAL' | 'COUNTRY' | 'CITY';
+  /** Country or city name; null for global. */
+  label: string | null;
+  position: number | null;
+  previousPosition: number | null;
+  points: number;
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  streak: number;
+  provisional: boolean;
+}
+
+export interface RankingPointDto {
+  at: string;
+  points: number;
+  position: number | null;
+  kind: 'match' | 'carryover' | 'adjustment';
+  reason: string | null;
+}
+
+export interface PlayerSportDetailDto {
+  sport: { slug: string; name: string; icon: string; type: 'INDIVIDUAL' | 'DOUBLES' | 'TEAM' };
+  season: { slug: string; name: string; status: string } | null;
+  rankings: ScopeRankingDto[];
+  history: RankingPointDto[];
+  stats: { key: string; label: string; unit: string | null; value: number }[];
+  recentResults: MatchCardDto[];
+}
+
+export interface RankingRowDto {
+  position: number | null;
+  previousPosition: number | null;
+  points: number;
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  streak: number;
+  provisional: boolean;
+  player?: PlayerSummaryDto;
+  team?: { id: string; slug: string; name: string; logoUrl: string | null; city: string | null };
+}
+
+export interface RankingTableDto {
+  sport: { slug: string; name: string; icon: string; type: 'INDIVIDUAL' | 'DOUBLES' | 'TEAM' };
+  season: { slug: string; name: string; status: string } | null;
+  scope: 'GLOBAL' | 'COUNTRY' | 'CITY';
+  ref: { slug: string; name: string } | null;
+  subject: 'player' | 'team';
+  rows: RankingRowDto[];
+}

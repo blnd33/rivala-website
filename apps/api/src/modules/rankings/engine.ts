@@ -430,3 +430,21 @@ export async function recomputeSeason(tx: Tx, input: { sportId: string; seasonId
   });
   return { results: results.length, adjustments: adjustments.length, rows: rowsAfter };
 }
+
+/**
+ * Brings a subject's scope rows in line with where they are now (after a player changes city or
+ * privacy, or a team moves): copies their global standing into any missing scope and re-ranks
+ * every table of the affected sports in the active season.
+ */
+export async function syncSubjectScopes(tx: Tx, subject: Subject) {
+  const season = await tx.season.findFirst({ where: { status: 'ACTIVE' }, select: { id: true } });
+  if (!season) return;
+  const globals = await tx.ranking.findMany({ where: { seasonId: season.id, ...GLOBAL, ...subjectWhere(subject) } });
+  for (const g of globals) {
+    const ruled = await activeRule(tx, g.sportId);
+    if (!ruled) continue;
+    await lockTable(tx, g.sportId, season.id);
+    await writeStanding(tx, g.sportId, season.id, subject, g);
+    await refreshAllPositions(tx, g.sportId, season.id, ruled.rule.method);
+  }
+}

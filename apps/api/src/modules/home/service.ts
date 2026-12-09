@@ -8,6 +8,7 @@ import type {
   TournamentCardDto,
   VenueCardDto,
 } from '@rivala/shared';
+import { readPrivacy } from '@rivala/shared';
 import { prisma, type Prisma } from '../../db';
 import { getSetting } from '../settings/service';
 import { listPublicSports } from '../sports/service';
@@ -62,7 +63,7 @@ const playerSelect = {
   id: true,
   rivalaId: true,
   headline: true,
-  user: { select: { username: true, profile: { select: { fullName: true, avatarUrl: true, coverUrl: true, city: { select: { name: true } } } } } },
+  user: { select: { username: true, profile: { select: { fullName: true, avatarUrl: true, coverUrl: true, privacy: true, city: { select: { name: true } } } } } },
   teamMemberships: { where: { leftAt: null }, take: 1, select: { team: { select: { name: true } } } },
 } satisfies Prisma.PlayerSelect;
 type PlayerLite = Prisma.PlayerGetPayload<{ select: typeof playerSelect }>;
@@ -74,7 +75,7 @@ function playerSummary(p: PlayerLite) {
     username: p.user?.username ?? p.rivalaId.toLowerCase(),
     fullName: p.user?.profile?.fullName ?? p.rivalaId,
     avatarUrl: p.user?.profile?.avatarUrl ?? null,
-    city: p.user?.profile?.city?.name ?? null,
+    city: p.user?.profile && readPrivacy(p.user.profile.privacy).showCity ? (p.user.profile.city?.name ?? null) : null,
     team: p.teamMemberships[0]?.team.name ?? null,
   };
 }
