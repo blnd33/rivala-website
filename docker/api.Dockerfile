@@ -21,8 +21,10 @@ RUN npm run build -w @rivala/api
 
 # ── Runtime ──
 FROM base AS runtime
-ENV NODE_ENV=production PORT=4000 HOST=0.0.0.0
+ENV NODE_ENV=production PORT=4000 HOST=0.0.0.0 MEDIA_DIR=/var/lib/rivala/media
 COPY --from=build --chown=node:node /app /app
+# Uploaded images. A new named volume copies this folder's owner, so the API can write to it.
+RUN mkdir -p /var/lib/rivala/media && chown node:node /var/lib/rivala/media
 COPY --chmod=755 docker/api-entrypoint.sh /usr/local/bin/api-entrypoint
 USER node
 WORKDIR /app/apps/api

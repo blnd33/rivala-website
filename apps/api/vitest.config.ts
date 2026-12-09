@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -15,6 +17,7 @@ export default defineConfig({
       SESSION_SECRET: 'test-secret-test-secret-test-secret',
       WEB_ORIGIN: 'http://localhost:3000',
       LOG_LEVEL: 'silent',
+      MEDIA_DIR: join(tmpdir(), 'rivala-test-media'),
     },
   },
 });

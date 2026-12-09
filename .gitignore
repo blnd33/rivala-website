@@ -14,3 +14,4 @@ coverage
 .npmrc
 .claude
 backups
+apps/api/media/

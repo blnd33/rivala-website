@@ -6,7 +6,10 @@
 #   BACKUP_RETENTION_DAYS  dumps older than this are deleted; default 14
 #   BACKUP_NOW=1           take one backup immediately and exit (for testing or before upgrades)
 #
+# Uploaded images (the `media` volume, mounted read-only at /media) are archived alongside.
+#
 # Restore: pg_restore --clean --if-exists -d "$DATABASE_URL" /backups/rivala-YYYYmmdd-HHMMSS.dump
+#          tar -xzf /backups/rivala-media-YYYYmmdd-HHMMSS.tar.gz -C <media volume>
 set -eu
 
 : "${PGHOST:?}" "${PGUSER:?}" "${PGPASSWORD:?}" "${PGDATABASE:?}"
@@ -22,7 +25,13 @@ backup() {
   pg_dump --format=custom --compress=9 --no-owner --file="$tmp"
   mv "$tmp" "$out"
   echo "[backup] wrote $out ($(du -h "$out" | cut -f1))"
-  find "$DIR" -name 'rivala-*.dump' -type f -mtime +"$KEEP_DAYS" -print -delete | sed 's/^/[backup] removed /'
+  if [ -d /media ]; then
+    media="$DIR/rivala-media-$stamp.tar.gz"
+    tar -czf "$media.partial" -C /media .
+    mv "$media.partial" "$media"
+    echo "[backup] wrote $media ($(du -h "$media" | cut -f1))"
+  fi
+  find "$DIR" \( -name 'rivala-*.dump' -o -name 'rivala-media-*.tar.gz' \) -type f -mtime +"$KEEP_DAYS" -print -delete | sed 's/^/[backup] removed /'
 }
 
 mkdir -p "$DIR"

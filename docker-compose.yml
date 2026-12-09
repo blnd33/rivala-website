@@ -43,6 +43,9 @@ services:
       AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-RIVALA <no-reply@rivala.app>}
+      MEDIA_PUBLIC_URL: /media
+    volumes:
+      - media:/var/lib/rivala/media
 
   web:
     build:
@@ -70,6 +73,7 @@ services:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
     volumes:
       - ./docker/nginx/templates:/etc/nginx/templates:ro
+      - media:/var/lib/rivala/media:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbot-www:/var/www/certbot:ro
     # Drops the stock welcome site, and reloads every 6 hours so renewed certificates are
@@ -99,10 +103,12 @@ services:
       TZ: ${TZ:-Asia/Baghdad}
     volumes:
       - ./docker/backup.sh:/usr/local/bin/backup.sh:ro
+      - media:/media:ro
       - ${BACKUP_DIR:-./backups}:/backups
     entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh"]
 
 volumes:
   pgdata:
+  media:
   letsencrypt:
   certbot-www:

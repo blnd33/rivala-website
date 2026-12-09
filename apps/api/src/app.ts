@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
+import multipart from '@fastify/multipart';
 import websocket from '@fastify/websocket';
 import {
   hasZodFastifySchemaValidationErrors,
@@ -20,6 +21,7 @@ import { authPlugin } from './plugins/auth';
 import { authRoutes } from './modules/auth/routes';
 import { realtimeRoutes } from './modules/realtime/routes';
 import { registerModules } from './modules';
+import { mediaFileRoutes } from './modules/media/routes';
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -57,6 +59,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     transform: jsonSchemaTransform,
   });
   await app.register(swaggerUi, { routePrefix: '/api/docs' });
+  // Per-upload size limits come from the `uploads` setting (media/routes.ts); this is the hard ceiling.
+  await app.register(multipart, { limits: { fileSize: 20_000_000, files: 1, fields: 5 } });
   await app.register(websocket);
   await app.register(authPlugin);
 
@@ -90,6 +94,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   app.setNotFoundHandler((req, reply) =>
     reply.status(404).send({ error: { code: 'NOT_FOUND', message: `No route for ${req.method} ${req.url.split('?')[0]}` } }),
   );
+
+  await app.register(mediaFileRoutes);
 
   await app.register(
     async (v1) => {

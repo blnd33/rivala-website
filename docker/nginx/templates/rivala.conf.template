@@ -36,7 +36,8 @@ server {
   proxy_hide_header Strict-Transport-Security;
   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
-  client_max_body_size 2m;
+  # Image uploads are re-encoded by the API; its own limit (the `uploads` setting) is lower.
+  client_max_body_size 21m;
   gzip on;
   gzip_types text/plain text/css application/json application/javascript image/svg+xml;
 
@@ -55,6 +56,18 @@ server {
     proxy_set_header Upgrade           $http_upgrade;
     proxy_set_header Connection        $connection_upgrade;
     proxy_read_timeout 1h;
+  }
+
+  # Uploaded images, written by the API and served straight from the shared volume. Names are
+  # random and never reused, so they can be cached forever.
+  location /media/ {
+    alias /var/lib/rivala/media/;
+    try_files $uri =404;
+    types { } default_type image/webp;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    access_log off;
   }
 
   location /api/ {

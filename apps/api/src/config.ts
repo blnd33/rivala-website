@@ -13,6 +13,10 @@ const envSchema = z.object({
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().default(10),
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default('RIVALA <no-reply@rivala.app>'),
+  /** Folder uploaded images are written to. In Docker it is the `media` volume Nginx serves. */
+  MEDIA_DIR: z.string().default('./media'),
+  /** URL path (or full URL, e.g. a CDN) the media folder is served at. */
+  MEDIA_PUBLIC_URL: z.string().default('/media'),
 });
 
 const parsed = envSchema.safeParse(process.env);
