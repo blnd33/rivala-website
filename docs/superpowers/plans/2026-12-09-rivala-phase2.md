@@ -47,7 +47,7 @@ Versions are pinned at Task 1.
 1. Same approved result applied twice, or two applies racing → rankings change once; second call returns `{ applied: false }` (Task 4 test).
 2. Apply every demo result one by one vs `recomputeSeason` → identical Ranking rows (points, positions, counters) (Task 4 test).
 3. Player with `showAge: false`, `showCity: false` → `GET /players/:rivalaId` JSON has no `dateOfBirth`, `age`, `city`, `email` or `phone` keys at all (Task 7 test).
-4. Two invitations from different teams of the same sport accepted at the same time → exactly one succeeds, the other gets 409 `ALREADY_IN_TEAM` (Task 8 test).
+4. Two invitations from different teams of the same sport accepted at the same time → exactly one succeeds, the other gets 409 (`INVITATION_STATE`: the first accept closed the other offer) and the player holds one active place (Task 8 test).
 5. Captain of team A calls any manage route on team B → 403 `NOT_CAPTAIN` (Task 8 table test).
 6. SVG or HTML renamed to `.jpg` → 415 `UNSUPPORTED_MEDIA`; JPEG with GPS EXIF → stored WebP has no EXIF (Task 6 test).
 7. Activating a season twice, or while another is ACTIVE → 409 `SEASON_STATE`; carryover runs exactly once (Task 5 test).

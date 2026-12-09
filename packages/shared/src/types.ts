@@ -291,3 +291,57 @@ export interface RankingTableDto {
   subject: 'player' | 'team';
   rows: RankingRowDto[];
 }
+
+export type TeamRoleKey = 'CAPTAIN' | 'VICE_CAPTAIN' | 'MEMBER';
+
+export interface TeamCardDto {
+  id: string;
+  slug: string;
+  name: string;
+  logoUrl: string | null;
+  city: string | null;
+  sport: { slug: string; name: string; icon: string };
+  members: number;
+  ranking: { position: number | null; points: number; provisional: boolean } | null;
+}
+
+export interface TeamMemberDto {
+  id: string;
+  player: PlayerSummaryDto;
+  role: TeamRoleKey;
+  number: number | null;
+  position: string | null;
+  joinedAt: string;
+  leftAt: string | null;
+}
+
+export interface TeamDto extends Omit<TeamCardDto, 'members'> {
+  coverUrl: string | null;
+  description: string | null;
+  archived: boolean;
+  createdAt: string;
+  rosterLimit: number;
+  roster: TeamMemberDto[];
+  former: TeamMemberDto[];
+  rankings: ScopeRankingDto[];
+  recentResults: MatchCardDto[];
+  viewer: {
+    role: TeamRoleKey | null;
+    canManage: boolean;
+    isCaptain: boolean;
+    /** The viewer's pending request to join, or invitation from this team. */
+    pending: { id: string; kind: 'INVITE' | 'REQUEST' } | null;
+    canRequest: boolean;
+  };
+}
+
+export interface TeamInvitationDto {
+  id: string;
+  kind: 'INVITE' | 'REQUEST';
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+  message: string | null;
+  createdAt: string;
+  expiresAt: string;
+  team: { id: string; slug: string; name: string; logoUrl: string | null; sport: { slug: string; name: string } };
+  player: PlayerSummaryDto;
+}
