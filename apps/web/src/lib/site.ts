@@ -51,6 +51,8 @@ export function navItems(flags: Record<string, boolean>): NavItem[] {
   return [
     { key: 'home', href: '/' },
     item('rankings', 'module.rankings', 'rankings'),
+    item('players', 'module.players', null),
+    item('teams', 'module.teams', null),
     item('matches', 'module.matches', 'live'),
     item('tournaments', 'module.tournaments', 'tournaments'),
     item('venues', 'module.venues', 'venues'),

@@ -10,6 +10,14 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   kmr: 'کوردی (بادینی)',
 };
 
+/** For tight spots such as the header, where the dialect name alone is clear. */
+export const LOCALE_SHORT_LABELS: Record<Locale, string> = {
+  en: 'English',
+  ar: 'العربية',
+  ckb: 'سۆرانی',
+  kmr: 'بادینی',
+};
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }

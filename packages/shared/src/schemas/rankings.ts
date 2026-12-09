@@ -66,7 +66,11 @@ export const rankingQuerySchema = z.object({
   scope: z.enum(RANKING_SCOPES).default('GLOBAL'),
   ref: z.string().trim().optional(),
   subject: z.enum(['player', 'team']).optional(),
-  provisional: z.coerce.boolean().default(false),
+  // Query strings carry text: only "true"/"1" mean yes ("false" must not coerce to true).
+  provisional: z
+    .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+    .optional()
+    .transform((v) => v === true || v === 'true' || v === '1'),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(50),
 });

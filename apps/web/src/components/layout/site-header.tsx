@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Menu } from 'lucide-react';
 import { Logo } from '@/components/brand/logo';
@@ -19,6 +19,23 @@ export function SiteHeader({ items, user, brand }: { items: NavItem[]; user: Nav
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // The inline links depend on which modules are on and on the language, so no breakpoint
+  // fits them all: the nav takes the free space and hands over to the menu button when they overflow.
+  const navRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const list = listRef.current;
+    if (!nav || !list) return;
+    const measure = () => setCollapsed(list.scrollWidth > nav.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -47,8 +64,13 @@ export function SiteHeader({ items, user, brand }: { items: NavItem[]; user: Nav
           <Link href="/" aria-label={brand} className="shrink-0">
             <Logo name={brand} />
           </Link>
-          <nav aria-label="Main" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
+          <nav
+            ref={navRef}
+            aria-label="Main"
+            aria-hidden={collapsed || undefined}
+            className={cn('hidden min-w-0 flex-1 overflow-hidden lg:block', collapsed && 'invisible')}
+          >
+            <ul ref={listRef} className="flex w-max items-center">
               {items.map((item) => {
                 const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
                 return (
@@ -57,13 +79,13 @@ export function SiteHeader({ items, user, brand }: { items: NavItem[]; user: Nav
                       href={item.href}
                       aria-current={active && item.href === pathname ? 'page' : undefined}
                       className={cn(
-                        'relative rounded-md px-3 py-2 text-sm font-semibold uppercase tracking-wider transition-colors',
+                        'relative rounded-md px-2.5 py-2 text-sm font-semibold uppercase tracking-wide transition-colors',
                         active && item.href === pathname ? 'text-fg' : 'text-muted hover:text-fg',
                       )}
                     >
                       {t(item.key)}
                       {active && item.href === pathname ? (
-                        <span aria-hidden className="absolute inset-x-3 -bottom-[13px] h-0.5 bg-accent" />
+                        <span aria-hidden className="absolute inset-x-2.5 -bottom-[13px] h-0.5 bg-accent" />
                       ) : null}
                     </Link>
                   </li>
@@ -87,11 +109,11 @@ export function SiteHeader({ items, user, brand }: { items: NavItem[]; user: Nav
                   {t('signIn')}
                 </ButtonLink>
                 <ButtonLink href="/register" size="sm">
-                  {t('join')}
+                  {t('joinShort')}
                 </ButtonLink>
               </div>
             )}
-            <IconButton label={t('menu')} className="lg:hidden" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="mobile-menu">
+            <IconButton label={t('menu')} className={collapsed ? undefined : 'lg:hidden'} onClick={() => setOpen(true)} aria-expanded={open} aria-controls="mobile-menu">
               <Menu className="size-5" aria-hidden />
             </IconButton>
           </div>

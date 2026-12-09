@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { RankedPlayerDto, RankedTeamDto } from '@rivala/shared';
@@ -14,6 +15,8 @@ type Row = {
   previous: number | null;
   name: string;
   sub: string | null;
+  /** Profile link; null while that module is off. */
+  href: string | null;
   image: string | null;
   record: string;
   points: number;
@@ -63,7 +66,13 @@ function Board({ rows, pointsLabel, newLabel }: { rows: Row[]; pointsLabel: stri
           <RankMovement position={r.position} previous={r.previous} newLabel={newLabel} className="w-7" />
           <Avatar name={r.name} src={r.image} size="sm" side={r.position === 1 ? 'home' : undefined} />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-fg">{r.name}</p>
+            {r.href ? (
+              <Link href={r.href} className="block truncate font-semibold text-fg hover:underline">
+                {r.name}
+              </Link>
+            ) : (
+              <p className="truncate font-semibold text-fg">{r.name}</p>
+            )}
             <p className="truncate text-xs text-muted">{[r.sub, r.record].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="text-end">
@@ -84,7 +93,7 @@ function useSportGroups(rows: Row[]) {
   }, [rows]);
 }
 
-export function PlayerBoard({ players }: { players: RankedPlayerDto[] }) {
+export function PlayerBoard({ players, linked = false }: { players: RankedPlayerDto[]; linked?: boolean }) {
   const t = useTranslations('home');
   const rows: Row[] = players.map((p) => ({
     key: `${p.sport.slug}-${p.player.id}`,
@@ -92,6 +101,7 @@ export function PlayerBoard({ players }: { players: RankedPlayerDto[] }) {
     previous: p.previousPosition,
     name: p.player.fullName,
     sub: p.player.city,
+    href: linked ? `/players/${p.player.username}` : null,
     image: p.player.avatarUrl,
     record: t('topPlayers.record', { wins: p.wins, losses: p.losses }),
     points: p.points,
@@ -107,7 +117,7 @@ export function PlayerBoard({ players }: { players: RankedPlayerDto[] }) {
   );
 }
 
-export function TeamBoard({ teams }: { teams: RankedTeamDto[] }) {
+export function TeamBoard({ teams, linked = false }: { teams: RankedTeamDto[]; linked?: boolean }) {
   const t = useTranslations('home');
   const rows: Row[] = teams.map((r) => ({
     key: `${r.sport.slug}-${r.team.id}`,
@@ -115,6 +125,7 @@ export function TeamBoard({ teams }: { teams: RankedTeamDto[] }) {
     previous: r.previousPosition,
     name: r.team.name,
     sub: r.team.city,
+    href: linked ? `/teams/${r.team.slug}` : null,
     image: r.team.logoUrl,
     record: t('topTeams.record', { wins: r.wins, draws: r.draws, losses: r.losses }),
     points: r.points,

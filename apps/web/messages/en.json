@@ -22,7 +22,8 @@
     "signOut": "Sign out",
     "skip": "Skip to content",
     "profile": "Profile",
-    "rivalaId": "Rivala ID"
+    "rivalaId": "Rivala ID",
+    "joinShort": "Join"
   },
   "prefs": {
     "language": "Language",
@@ -576,5 +577,40 @@
         "cancel": "Withdrawn"
       }
     }
+  },
+  "rankings": {
+    "title": "Rankings",
+    "subtitle": "Every sport keeps its own table. Positions move as approved results come in.",
+    "noSports": "No sports are open yet.",
+    "sport": "Sport",
+    "season": "Season",
+    "current": "{name} (current)",
+    "scope": {
+      "label": "Area",
+      "GLOBAL": "Global",
+      "COUNTRY": "Country",
+      "CITY": "City"
+    },
+    "tabs": {
+      "label": "Table",
+      "ranked": "Ranked",
+      "provisional": "Provisional"
+    },
+    "provisionalNote": "Players and teams still playing their first matches. They get a position once they finish them.",
+    "summary": "{sport} rankings, {place}, {season}",
+    "noSeason": "No season is running yet. Tables appear when the first season starts.",
+    "empty": "No one is ranked here yet. Rankings appear after the first approved matches.",
+    "emptyProvisional": "No one is provisional here.",
+    "col": {
+      "position": "Pos",
+      "name": "Name",
+      "played": "Played",
+      "record": "W D L",
+      "streak": "Streak",
+      "points": "Points"
+    },
+    "record": "{wins}W {draws}D {losses}L",
+    "streakWins": "{count} wins",
+    "streakLosses": "{count} losses"
   }
 }

@@ -15,11 +15,11 @@ import {
   VenuesSection,
 } from '@/components/home/sections';
 import { apiGet } from '@/lib/api.server';
-import { getMe } from '@/lib/site';
+import { getMe, getSettings } from '@/lib/site';
 
 export default async function HomePage() {
   // A failure here (API down) is caught by error.tsx; sections with no rows show their own empty state.
-  const [home, me, t] = await Promise.all([apiGet<HomeDto>('/home'), getMe(), getTranslations('home')]);
+  const [home, me, t, settings] = await Promise.all([apiGet<HomeDto>('/home'), getMe(), getTranslations('home'), getSettings()]);
   const sectionError = t('error');
   const live = home.liveMatches;
 
@@ -45,7 +45,7 @@ export default async function HomePage() {
         <LiveSection matches={live} />
       </SectionBoundary>
       <SectionBoundary message={sectionError}>
-        <RankingsSection players={home.topPlayers} teams={home.topTeams} />
+        <RankingsSection players={home.topPlayers} teams={home.topTeams} flags={settings.flags} />
       </SectionBoundary>
       <SectionBoundary message={sectionError}>
         <TournamentsSection tournaments={home.upcomingTournaments} />

@@ -100,18 +100,26 @@ export async function LiveSection({ matches }: { matches: MatchCardDto[] }) {
 }
 
 /* 4 + 5 — Rankings */
-export async function RankingsSection({ players, teams }: { players: RankedPlayerDto[]; teams: RankedTeamDto[] }) {
+export async function RankingsSection({
+  players,
+  teams,
+  flags = {},
+}: {
+  players: RankedPlayerDto[];
+  teams: RankedTeamDto[];
+  flags?: Record<string, boolean>;
+}) {
   const t = await getTranslations('home');
   return (
     <Section id="rankings">
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
         <div className="min-w-0 lg:col-span-7">
           <SectionHeading id="rankings-title" title={t('topPlayers.title')} subtitle={t('topPlayers.subtitle')} />
-          {players.length === 0 ? <EmptyState message={t('topPlayers.empty')} /> : <PlayerBoard players={players} />}
+          {players.length === 0 ? <EmptyState message={t('topPlayers.empty')} /> : <PlayerBoard players={players} linked={!!flags['module.players']} />}
         </div>
         <div className="min-w-0 lg:col-span-5">
           <SectionHeading title={t('topTeams.title')} subtitle={t('topTeams.subtitle')} />
-          {teams.length === 0 ? <EmptyState message={t('topTeams.empty')} /> : <TeamBoard teams={teams} />}
+          {teams.length === 0 ? <EmptyState message={t('topTeams.empty')} /> : <TeamBoard teams={teams} linked={!!flags['module.teams']} />}
         </div>
       </div>
     </Section>
