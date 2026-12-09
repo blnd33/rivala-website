@@ -318,6 +318,8 @@ export interface TeamMemberDto {
 }
 
 export interface TeamDto extends Omit<TeamCardDto, 'members'> {
+  cityId: string | null;
+  sportId: string;
   coverUrl: string | null;
   description: string | null;
   archived: boolean;
