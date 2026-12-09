@@ -1,6 +1,8 @@
 import {
   buildRegistrationDetailsSchema,
   readPrivacy,
+  type OwnProfileDto,
+  type OwnSportDto,
   type PlayerCardDto,
   type PlayerSportDetailDto,
   type ProfileUpdate,
@@ -215,7 +217,7 @@ async function ownPlayer(userId: string) {
   return player;
 }
 
-export async function getOwnProfile(userId: string) {
+export async function getOwnProfile(userId: string): Promise<OwnProfileDto> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -290,7 +292,7 @@ export async function updateOwnProfile(actor: Actor, input: ProfileUpdate) {
 
 const sportWithFields = { registrationFields: { orderBy: { sortOrder: 'asc' as const } } };
 
-export async function listOwnSports(userId: string) {
+export async function listOwnSports(userId: string): Promise<OwnSportDto[]> {
   const player = await ownPlayer(userId);
   const rows = await prisma.playerSport.findMany({
     where: { playerId: player.id, sport: { deletedAt: null } },

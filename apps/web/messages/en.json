@@ -258,7 +258,19 @@
     "revoked": "That device has been signed out.",
     "unknownDevice": "Unknown device",
     "memberSince": "Member since {date}",
-    "roles": "Roles"
+    "roles": "Roles",
+    "nav": {
+      "label": "Account sections",
+      "overview": "Overview",
+      "profile": "Profile & photos",
+      "sports": "My sports",
+      "teams": "My teams"
+    },
+    "completeSports": {
+      "title": "Complete your sports",
+      "body": "Pick the sports you play so you can appear in rankings and join teams.",
+      "action": "Choose sports"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -288,5 +300,117 @@
         }
       }
     }
+  },
+  "onboarding": {
+    "title": "What do you play?",
+    "step": "Step 2 of 2",
+    "subtitle": "Pick every sport you play and answer a few questions about how you play it. You can change this any time.",
+    "continue": "Continue",
+    "skip": "Skip for now",
+    "chosen": "{count, plural, one {# sport chosen} other {# sports chosen}}",
+    "later": "You can add sports later from your account."
+  },
+  "sports": {
+    "title": "My sports",
+    "subtitle": "The sports you play and your answers for each. Your primary sport is shown first on your profile.",
+    "pick": "I play this",
+    "join": "Join {sport}",
+    "editAnswers": "Edit answers",
+    "makePrimary": "Make primary",
+    "primary": "Primary",
+    "incomplete": "Needs answers",
+    "leave": "Remove",
+    "leaveTitle": "Remove {sport}?",
+    "leaveBody": "Your answers for this sport are deleted. Rankings you already earned stay in the season history.",
+    "saved": "{sport} saved",
+    "left": "{sport} removed",
+    "choose": "Choose…",
+    "optional": "Optional",
+    "noQuestions": "This sport has no questions. Join it in one tap.",
+    "requiredError": "Answer “{label}”",
+    "numberError": "“{label}” must be a number",
+    "type": {
+      "INDIVIDUAL": "One against one",
+      "DOUBLES": "Two against two",
+      "TEAM": "Team sport"
+    }
+  },
+  "profile": {
+    "title": "Profile & photos",
+    "details": "Details",
+    "headline": "Headline",
+    "headlineHint": "A short line under your name, such as “Left-handed padel player”.",
+    "bio": "About you",
+    "dobHint": "Never shown. Only your age, and only if you allow it.",
+    "invalid": "Check this field",
+    "saved": "Profile saved",
+    "photos": "Photos",
+    "photosHint": "JPEG, PNG or WebP. We resize them and remove location data.",
+    "avatar": "Profile photo",
+    "cover": "Cover photo",
+    "privacy": "Privacy",
+    "privacyHint": "Choose what other people see on your public profile.",
+    "viewPublic": "View public profile"
+  },
+  "privacy": {
+    "saved": "Privacy updated",
+    "showCity": {
+      "label": "Show my city",
+      "hint": "Also decides whether you appear in your city's rankings."
+    },
+    "showAge": {
+      "label": "Show my age",
+      "hint": "Your date of birth itself is never shown."
+    },
+    "showFollowers": {
+      "label": "Show my follower count",
+      "hint": "People can still follow you either way."
+    }
+  },
+  "upload": {
+    "choose": "Upload photo",
+    "change": "Change photo",
+    "remove": "Remove",
+    "uploading": "Uploading {percent}%",
+    "hint": "Up to {mb} MB.",
+    "tooLarge": "This photo is larger than {mb} MB. Choose a smaller one.",
+    "wrongType": "Choose a JPEG, PNG or WebP image.",
+    "saved": "Photo updated",
+    "removed": "Photo removed"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "NETWORK": "We couldn't reach RIVALA. Check your connection and try again.",
+    "VALIDATION_ERROR": "Some fields need attention.",
+    "FORBIDDEN": "You don't have permission to do that.",
+    "NOT_FOUND": "That no longer exists.",
+    "CSRF": "Please reload the page and try again.",
+    "FILE_TOO_LARGE": "This photo is too large. Choose a smaller one.",
+    "UNSUPPORTED_MEDIA": "That file isn't a JPEG, PNG or WebP image.",
+    "NO_FILE": "Choose an image to upload.",
+    "INVALID_CITY": "Choose a city from the list.",
+    "INVALID_DATE_OF_BIRTH": "Enter a real date of birth.",
+    "IN_TEAM": "Leave your team in this sport before removing it.",
+    "CANNOT_FOLLOW_SELF": "You can't follow yourself.",
+    "TEAM_ARCHIVED": "This team is archived.",
+    "TEAM_SPORT_ONLY": "Teams can only be created for team sports.",
+    "SPORT_NOT_REGISTERED": "The player has to add this sport to their profile first.",
+    "ALREADY_IN_TEAM": "Already in a team for this sport.",
+    "ALREADY_CAPTAIN": "That player is already the captain.",
+    "ROSTER_FULL": "The roster is full.",
+    "CAPTAIN_MUST_HAND_OVER": "Hand over the captaincy first.",
+    "TRANSFER_COOLDOWN": "Players have to wait after leaving a team before joining another in the same sport.",
+    "INVITATION_STATE": "This offer has already been answered or has expired.",
+    "NOT_CAPTAIN": "Only the team's captain or vice-captain can do that.",
+    "NUMBER_TAKEN": "Another player in the team already wears that number.",
+    "USE_LEAVE": "Use “Leave team” to remove yourself.",
+    "SLUG_TAKEN": "That name is already taken.",
+    "MISSING_REF": "Choose a country or city.",
+    "NO_ACTIVE_SEASON": "There is no active season.",
+    "SEASON_STATE": "The season can't change to that state now.",
+    "SEASON_CLOSED": "This season is closed.",
+    "NO_RANKING_RULE": "This sport has no ranking rule.",
+    "INVALID_RANKING_RULE": "The ranking rule's parameters are invalid.",
+    "METHOD_UNAVAILABLE": "That ranking method isn't available yet."
   }
 }

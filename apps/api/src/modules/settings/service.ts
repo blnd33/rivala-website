@@ -164,6 +164,7 @@ export async function getPublicSettings(): Promise<PublicSettingsDto> {
     seo: s.seo,
     maintenance: s.maintenance,
     locales: s.locales,
+    uploads: { maxBytes: s.uploads.maxBytes },
     flags: await getFlags(),
   };
 }

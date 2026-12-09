@@ -1,4 +1,4 @@
-import type { TeamCardDto, TeamDto, TeamInvitationDto, TeamMemberDto, TeamRoleKey, ScopeRankingDto } from '@rivala/shared';
+import type { MyTeamsDto, TeamCardDto, TeamDto, TeamInvitationDto, TeamMemberDto, TeamRoleKey, ScopeRankingDto } from '@rivala/shared';
 import { prisma, type Prisma, type Tx } from '../../db';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../lib/errors';
 import { writeAudit } from '../../lib/audit';
@@ -549,7 +549,7 @@ function toInvitation(i: Prisma.TeamInvitationGetPayload<{ include: typeof invit
 }
 
 /** Everything open that concerns the viewer: invitations to them, their requests, and requests to teams they manage. */
-export async function myTeams(viewer: Viewer) {
+export async function myTeams(viewer: Viewer): Promise<MyTeamsDto> {
   const playerId = await playerOf(prisma, viewer.id);
   const open = { status: 'PENDING' as const, expiresAt: { gt: new Date() } };
   const memberships = await prisma.teamMember.findMany({

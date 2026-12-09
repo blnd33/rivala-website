@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import type { OwnSportDto } from '@rivala/shared';
+import { AccountNav } from '@/components/account/account-nav';
 import { Panel, ProfileForm, SessionList, type SessionRow } from '@/components/account/account-panels';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { ButtonLink } from '@/components/ui/button';
 import { apiTry } from '@/lib/api.server';
-import { getMe } from '@/lib/site';
+import { getMe, getSettings } from '@/lib/site';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('account');
@@ -17,7 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountPage() {
   const me = await getMe();
   if (!me) redirect('/login?next=/account');
-  const [t, sessions] = await Promise.all([getTranslations(), apiTry<SessionRow[]>('/auth/sessions')]);
+  const [t, sessions, settings] = await Promise.all([getTranslations(), apiTry<SessionRow[]>('/auth/sessions'), getSettings()]);
+  const players = Boolean(settings.flags['module.players']);
+  const teams = Boolean(settings.flags['module.teams']);
+  const mySports = players && me.rivalaId ? ((await apiTry<OwnSportDto[]>('/me/sports')) ?? []) : null;
   const name = me.profile?.fullName ?? me.username;
 
   return (
@@ -37,6 +43,18 @@ export default async function AccountPage() {
           </p>
         </div>
       </header>
+
+      <AccountNav players={players} teams={teams} />
+
+      {mySports && mySports.length === 0 ? (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-accent/40 bg-accent/[0.07] px-5 py-4">
+          <div>
+            <p className="font-display text-xl font-bold uppercase text-fg">{t('account.completeSports.title')}</p>
+            <p className="text-sm text-muted">{t('account.completeSports.body')}</p>
+          </div>
+          <ButtonLink href="/onboarding/sports">{t('account.completeSports.action')}</ButtonLink>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-7">

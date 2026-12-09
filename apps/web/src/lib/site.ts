@@ -10,6 +10,7 @@ export const FALLBACK_SETTINGS: PublicSettingsDto = {
   seo: { title: 'RIVALA', description: '' },
   maintenance: { enabled: false, message: '' },
   locales: ['en', 'ar', 'ckb', 'kmr'],
+  uploads: { maxBytes: 5_242_880 },
   flags: {},
 };
 

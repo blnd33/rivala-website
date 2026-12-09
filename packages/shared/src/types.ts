@@ -185,6 +185,8 @@ export interface PublicSettingsDto {
   seo: { title: string; description: string };
   maintenance: { enabled: boolean; message: string };
   locales: string[];
+  /** The upload size limit, so forms can refuse an oversized image before sending it. */
+  uploads: { maxBytes: number };
   flags: Record<string, boolean>;
 }
 
@@ -344,4 +346,49 @@ export interface TeamInvitationDto {
   expiresAt: string;
   team: { id: string; slug: string; name: string; logoUrl: string | null; sport: { slug: string; name: string } };
   player: PlayerSummaryDto;
+}
+
+/** A sport with the questions it asks players who join it (GET /sports/:slug). */
+export interface SportWithFieldsDto extends SportDto {
+  registrationFields: { key: string; label: string; type: 'TEXT' | 'SELECT' | 'NUMBER'; options: string[]; required: boolean }[];
+}
+
+/** The signed-in player's own profile (GET /me/profile). */
+export interface OwnProfileDto {
+  rivalaId: string | null;
+  handle: string;
+  fullName: string;
+  headline: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  dateOfBirth: string | null;
+  city: { id: string; name: string; slug: string } | null;
+  privacy: { showAge: boolean; showCity: boolean; showFollowers: boolean };
+}
+
+/** One of the signed-in player's sports with their raw answers (GET /me/sports). */
+export interface OwnSportDto {
+  sport: { id: string; slug: string; name: string; icon: string; type: 'INDIVIDUAL' | 'DOUBLES' | 'TEAM'; enabled: boolean };
+  isPrimary: boolean;
+  answers: Record<string, string | number>;
+  details: { key: string; label: string; value: string | number }[];
+  /** False when the sport gained a required question since the player answered. */
+  complete: boolean;
+}
+
+/** The signed-in player's teams and open offers (GET /me/teams). */
+export interface MyTeamsDto {
+  memberships: {
+    id: string;
+    role: TeamRoleKey;
+    number: number | null;
+    position: string | null;
+    joinedAt: string;
+    team: { id: string; slug: string; name: string; logoUrl: string | null; sport: { slug: string; name: string; icon: string } };
+  }[];
+  invitations: TeamInvitationDto[];
+  requests: TeamInvitationDto[];
+  /** Offers waiting on teams the viewer captains or vice-captains. */
+  teamInbox: TeamInvitationDto[];
 }

@@ -14,7 +14,8 @@ import { PasswordInput } from './password-input';
 type Country = { id: string; name: string; code: string };
 type City = { id: string; name: string; countryId: string };
 
-export function RegisterForm({ countries, next }: { countries: Country[]; next?: string }) {
+/** `next` is where the visitor was heading; `after` is where a new account lands (defaults to `next`). */
+export function RegisterForm({ countries, next, after }: { countries: Country[]; next?: string; after?: string }) {
   const t = useTranslations('auth');
   const locale = useLocale();
   const router = useRouter();
@@ -52,7 +53,7 @@ export function RegisterForm({ countries, next }: { countries: Country[]; next?:
     setLoading(true);
     try {
       await apiSend('POST', '/auth/register', { ...parsed.data, dateOfBirth: form.get('dateOfBirth') });
-      router.push(safeNext(next));
+      router.push(safeNext(after ?? next));
       router.refresh();
     } catch (err) {
       const { fields: f, form: message } = errors.fromApi(err);
