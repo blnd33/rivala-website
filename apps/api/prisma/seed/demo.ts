@@ -1,13 +1,16 @@
 /**
  * Development demonstration data. Refuses to run in production. Every root row is
  * flagged isDemo so `npm run db:purge:demo` can remove it cleanly.
- * Rankings are computed by replaying the generated match results through the same
- * Elo / points math the ranking engine uses, so tables, history and results agree.
+ * Rankings come from the ranking engine itself: last season's results are applied and the
+ * season closed, the current season is activated (carrying ratings over), and this season's
+ * approved results are applied in date order, exactly as approvals will in production.
  */
 import { randomBytes } from 'node:crypto';
 import { prisma, type Prisma } from '../../src/db';
 import { hashPassword } from '../../src/modules/auth/passwords';
-import { eloExpected, eloUpdate, rankStandings } from '../../src/modules/rankings/elo';
+import { eloExpected } from '../../src/modules/rankings/elo';
+import { applyResult } from '../../src/modules/rankings/engine';
+import { activateSeason } from '../../src/modules/seasons/service';
 import { invalidateSettings } from '../../src/modules/settings/service';
 import { bootstrap } from './bootstrap';
 import { slugify } from './catalog';
@@ -86,23 +89,19 @@ async function main() {
   }
   await bootstrap(() => undefined);
 
-  const password = process.env.DEMO_PASSWORD ?? randomBytes(9).toString('base64url');
+  const password = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url');
   const passwordHash = await hashPassword(password);
 
   const country = await prisma.country.findUniqueOrThrow({ where: { code: 'IQ' } });
   const cities = await prisma.city.findMany({ where: { countryId: country.id } });
   const cityBySlug = new Map(cities.map((c) => [c.slug, c]));
   const citySlugs = ['duhok', 'zakho', 'erbil', 'sulaymaniyah', 'halabja'];
-  const sports = await prisma.sport.findMany({ include: { rankingRules: { where: { active: true } } } });
+  const sports = await prisma.sport.findMany({ include: { rankingRules: { where: { active: true } }, registrationFields: { orderBy: { sortOrder: 'asc' } } } });
   const sportBySlug = new Map(sports.map((s) => [s.slug, s]));
   const playerRole = await prisma.role.findUniqueOrThrow({ where: { key: 'player' } });
 
   const season = (await prisma.season.findFirst({ where: { status: 'ACTIVE' } }))!;
-  if (!(await prisma.season.findUnique({ where: { slug: 'season-2025' } }))) {
-    await prisma.season.create({
-      data: { name: 'Season 2025', slug: 'season-2025', startsAt: new Date(Date.UTC(2025, 0, 1)), endsAt: new Date(Date.UTC(2025, 11, 31)), status: 'CLOSED', publishedAt: new Date(Date.UTC(2026, 0, 3)) },
-    });
-  }
+  const captainRole = await prisma.role.findUniqueOrThrow({ where: { key: 'team_captain' } });
 
   // ─────────── Players ───────────
   const names = [...PORTRAITS.map((p) => ({ ...p })), ...EXTRA_NAMES.map(([first, last]) => ({ first, last, photo: null as string | null }))];
@@ -153,28 +152,45 @@ async function main() {
     pools[slug] = Array.from({ length: size }, (_, j) => players[(cursor + j) % players.length]);
     cursor += size - 2; // small overlap: some players compete in two sports
   }
-  const details: Record<string, () => Record<string, unknown>> = {
-    padel: () => ({ courtSide: pick(['Left', 'Right']), skillLevel: pick(['Intermediate', 'Advanced', 'Pro']) }),
-    'table-tennis': () => ({ grip: pick(['Shakehand', 'Penhold']), skillLevel: pick(['Intermediate', 'Advanced']) }),
-    snooker: () => ({ skillLevel: pick(['Intermediate', 'Advanced', 'Pro']), highestBreak: int(40, 128) }),
-    '9-ball': () => ({ skillLevel: pick(['Intermediate', 'Advanced', 'Pro']) }),
-    '10-ball': () => ({ skillLevel: pick(['Advanced', 'Pro']) }),
-    'e-sports': () => ({ platform: pick(['PlayStation', 'Xbox', 'PC']), gamerTag: `RVL_${int(100, 999)}` }),
+  // Answers drawn from each sport's own registration fields, so they pass the same validation as real ones.
+  const answersFor = (fields: { key: string; type: string; options: string[]; required: boolean }[], given: Record<string, unknown> = {}) => {
+    const out: Record<string, unknown> = {};
+    for (const f of fields) {
+      if (f.key in given) out[f.key] = given[f.key];
+      else if (f.type === 'SELECT') out[f.key] = pick(f.options);
+      else if (f.type === 'NUMBER') out[f.key] = int(20, 120);
+      else if (f.required) out[f.key] = 'RIVALA';
+    }
+    return out as Prisma.InputJsonValue;
+  };
+  const hasPrimary = new Set<string>();
+  const registerSport = async (playerId: string, slug: string, given: Record<string, unknown> = {}) => {
+    const sport = sportBySlug.get(slug)!;
+    const isPrimary = !hasPrimary.has(playerId);
+    hasPrimary.add(playerId);
+    await prisma.playerSport.upsert({
+      where: { playerId_sportId: { playerId, sportId: sport.id } },
+      update: {},
+      create: { playerId, sportId: sport.id, details: answersFor(sport.registrationFields, given), isPrimary },
+    });
   };
   for (const [slug, pool] of Object.entries(pools)) {
-    for (const p of pool) {
-      await prisma.playerSport.upsert({
-        where: { playerId_sportId: { playerId: p.id, sportId: sportBySlug.get(slug)!.id } },
-        update: {},
-        create: { playerId: p.id, sportId: sportBySlug.get(slug)!.id, details: details[slug]() as Prisma.InputJsonValue, isPrimary: true },
-      });
-    }
+    for (const p of pool) await registerSport(p.id, slug);
   }
 
   // ─────────── Teams ───────────
   const teams: { id: string; name: string; sport: string; members: string[] }[] = [];
+  const placed = new Map<string, Set<string>>(); // sport → players already in a team of it
+  const footballPositions = ['Goalkeeper', 'Defender', 'Defender', 'Midfielder', 'Midfielder', 'Forward'];
   for (const [t, def] of TEAMS.entries()) {
-    const members = [...new Set(Array.from({ length: 6 }, (_, j) => players[(t * 5 + j * 7 + 3) % players.length].id))];
+    const used = placed.get(def.sport) ?? new Set<string>();
+    placed.set(def.sport, used);
+    const members: string[] = [];
+    for (let j = 0; members.length < 6 && j < players.length * 2; j++) {
+      const id = players[(t * 5 + j * 7 + 3) % players.length].id;
+      if (!used.has(id) && !members.includes(id)) members.push(id);
+    }
+    members.forEach((id) => used.add(id));
     const team = await prisma.team.create({
       data: {
         name: def.name,
@@ -189,19 +205,21 @@ async function main() {
           create: members.map((playerId, j) => ({
             playerId,
             role: j === 0 ? 'CAPTAIN' : j === 1 ? 'VICE_CAPTAIN' : 'MEMBER',
-            position: def.sport.startsWith('football') ? ['Goalkeeper', 'Defender', 'Defender', 'Midfielder', 'Midfielder', 'Forward'][j] : null,
+            position: def.sport.startsWith('football') ? footballPositions[j] : null,
             number: j + 1,
           })),
         },
       },
     });
-    for (const playerId of members) {
-      await prisma.playerSport.upsert({
-        where: { playerId_sportId: { playerId, sportId: team.sportId } },
-        update: {},
-        create: { playerId, sportId: team.sportId, details: { currentTeam: def.name } },
-      });
+    for (const [j, playerId] of members.entries()) {
+      await registerSport(playerId, def.sport, def.sport.startsWith('football') ? { position: footballPositions[j], currentTeam: def.name } : {});
     }
+    const captainUser = players.find((p) => p.id === members[0])!.userId;
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: captainUser, roleId: captainRole.id } },
+      update: {},
+      create: { userId: captainUser, roleId: captainRole.id },
+    });
     teams.push({ id: team.id, name: def.name, sport: def.sport, members });
   }
   const teamByName = new Map(teams.map((t) => [t.name, t]));
@@ -292,116 +310,85 @@ async function main() {
 
   // ─────────── Matches, results and rankings ───────────
   const venueForSport = (slug: string) => venues.find((v) => VENUES.find((d) => d.name === v.name)!.sports.includes(slug)) ?? null;
-  const history: Prisma.RankingHistoryCreateManyInput[] = [];
-  const wins = new Map<string, number>();
   let matchCount = 0;
 
-  // Individual & doubles sports: replay results through Elo (or points) in date order.
-  for (const [slug, pool] of Object.entries(pools)) {
+  /** Plays one individual or doubles match between random members of the pool and stores the approved result. */
+  async function playIndividual(slug: string, pool: typeof players, when: Date, seasonId: string) {
     const sport = sportBySlug.get(slug)!;
-    const rule = sport.rankingRules[0];
-    const params = rule.parameters as { initial?: number; kFactor?: number; perWin?: number; perLoss?: number };
-    const initial = params.initial ?? 1200;
-    const rating = new Map(pool.map((p) => [p.id, initial]));
-    const snapshot = new Map<string, number>(); // ratings 7 days ago, for movement arrows
-    const record = new Map(pool.map((p) => [p.id, { m: 0, w: 0, l: 0, streak: 0 }]));
     const doubles = sport.type === 'DOUBLES';
-    const total = pool.length * 2;
-    const dates = Array.from({ length: total }, () => int(2, 110)).sort((a, b) => b - a);
-    let snapped = false;
-    for (const d of dates) {
-      if (!snapped && d < 7) {
-        rating.forEach((v, k) => snapshot.set(k, v));
-        snapped = true;
-      }
-      const chosen = sample(pool, doubles ? 4 : 2);
-      const home = doubles ? chosen.slice(0, 2) : chosen.slice(0, 1);
-      const away = doubles ? chosen.slice(2) : chosen.slice(1);
-      const s = (side: typeof home) => side.reduce((a, p) => a + skill.get(p.id)!, 0) / side.length;
-      const homeWon = rng() < eloExpected(s(home), s(away));
-      const score = scorers[slug](homeWon);
-      const when = daysAgo(d, int(16, 22));
-      const match = await prisma.match.create({
-        data: {
-          sportId: sport.id, seasonId: season.id, venueId: venueForSport(slug)?.id ?? null, status: 'COMPLETED', isDemo: true,
-          scheduledAt: when, startedAt: when, endedAt: new Date(when.getTime() + 75 * 60_000), createdAt: when,
-          participants: { create: [...home.map((p) => ({ side: 'HOME' as const, playerId: p.id, confirmedAt: when })), ...away.map((p) => ({ side: 'AWAY' as const, playerId: p.id, confirmedAt: when }))] },
-        },
-      });
-      await prisma.matchResult.create({
-        data: {
-          matchId: match.id, status: 'APPROVED', approvedKey: match.id, homeScore: score.home, awayScore: score.away,
-          winnerSide: homeWon ? 'HOME' : 'AWAY', breakdown: score.breakdown as Prisma.InputJsonValue, approvedAt: match.endedAt,
-        },
-      });
-      matchCount++;
-      let homeDelta: number;
-      if (rule.method === 'TOURNAMENT_POINTS') {
-        homeDelta = homeWon ? params.perWin ?? 25 : params.perLoss ?? -15;
-      } else {
-        homeDelta = eloUpdate({ home: home.map((p) => rating.get(p.id)!), away: away.map((p) => rating.get(p.id)!), score: homeWon ? 1 : 0, k: params.kFactor ?? 32 }).homeDelta;
-      }
-      const opp = (side: typeof home) => side.map((p) => p.name).join(' & ');
-      for (const [side, won, delta, other] of [[home, homeWon, homeDelta, away], [away, !homeWon, rule.method === 'TOURNAMENT_POINTS' ? (homeWon ? params.perLoss ?? -15 : params.perWin ?? 25) : -homeDelta, home]] as const) {
-        for (const p of side) {
-          const before = rating.get(p.id)!;
-          rating.set(p.id, before + delta);
-          const r = record.get(p.id)!;
-          r.m++;
-          if (won) { r.w++; r.streak = r.streak > 0 ? r.streak + 1 : 1; wins.set(p.id, (wins.get(p.id) ?? 0) + 1); }
-          else { r.l++; r.streak = r.streak < 0 ? r.streak - 1 : -1; }
-          history.push({
-            sportId: sport.id, seasonId: season.id, playerId: p.id, matchId: match.id, pointsBefore: before, pointsAfter: before + delta,
-            reason: `${won ? 'Won' : 'Lost'} ${score.home}-${score.away} vs ${opp(other)} (${rule.method === 'ELO' || rule.method === 'PERFORMANCE' ? 'Elo' : 'points'} ${delta >= 0 ? '+' : ''}${delta})`,
-            createdAt: match.endedAt!,
-          });
-        }
-      }
-    }
-    if (!snapped) rating.forEach((v, k) => snapshot.set(k, v));
-    // Rankings: global and per city
-    const scopes: { scope: 'GLOBAL' | 'CITY'; ref: string; members: typeof pool }[] = [
-      { scope: 'GLOBAL', ref: 'global', members: pool },
-      ...[...new Set(pool.map((p) => p.cityId))].map((cityId) => ({ scope: 'CITY' as const, ref: cityId, members: pool.filter((p) => p.cityId === cityId) })),
-    ];
-    for (const sc of scopes) {
-      const now = rankStandings(sc.members.map((p) => ({ id: p.id, points: rating.get(p.id)! })));
-      const before = rankStandings(sc.members.map((p) => ({ id: p.id, points: snapshot.get(p.id)! })));
-      for (const row of now) {
-        const r = record.get(row.id)!;
-        await prisma.ranking.create({
-          data: {
-            sportId: sport.id, seasonId: season.id, scope: sc.scope, scopeRef: sc.ref, playerId: row.id, position: row.position,
-            previousPosition: before.find((b) => b.id === row.id)!.position, points: row.points, matches: r.m, wins: r.w, losses: r.l,
-            streak: r.streak, provisional: r.m < rule.minMatches,
-          },
-        });
-      }
-    }
+    const chosen = sample(pool, doubles ? 4 : 2);
+    const home = doubles ? chosen.slice(0, 2) : chosen.slice(0, 1);
+    const away = doubles ? chosen.slice(2) : chosen.slice(1);
+    const s = (side: typeof home) => side.reduce((a, p) => a + skill.get(p.id)!, 0) / side.length;
+    const homeWon = rng() < eloExpected(s(home), s(away));
+    const score = scorers[slug](homeWon);
+    const match = await prisma.match.create({
+      data: {
+        sportId: sport.id, seasonId, venueId: venueForSport(slug)?.id ?? null, status: 'COMPLETED', isDemo: true,
+        scheduledAt: when, startedAt: when, endedAt: new Date(when.getTime() + 75 * 60_000), createdAt: when,
+        participants: { create: [...home.map((p) => ({ side: 'HOME' as const, playerId: p.id, confirmedAt: when })), ...away.map((p) => ({ side: 'AWAY' as const, playerId: p.id, confirmedAt: when }))] },
+      },
+    });
+    const result = await prisma.matchResult.create({
+      data: {
+        matchId: match.id, status: 'APPROVED', approvedKey: match.id, homeScore: score.home, awayScore: score.away,
+        winnerSide: homeWon ? 'HOME' : 'AWAY', breakdown: score.breakdown as Prisma.InputJsonValue, approvedAt: match.endedAt,
+      },
+    });
+    matchCount++;
+    return { id: result.id, at: match.endedAt! };
   }
 
-  // Team sports: season points, plus the in-progress Zakho Cup and the completed volleyball league.
+  /** Applies approved results through the ranking engine in the order they were approved. */
+  async function applyAll(results: { id: string; at: Date }[]) {
+    results.sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id));
+    for (const r of results) await prisma.$transaction((tx) => applyResult(tx, r.id), { timeout: 60_000 });
+  }
+
+  // Last season: a shorter run of individual results, then closed, so this season starts from carryover.
+  // Skipped when that season already exists, so real data is never reopened.
+  const year = season.startsAt.getUTCFullYear() - 1;
+  const priorExists = await prisma.season.findUnique({ where: { slug: `season-${year}` } });
+  if (!priorExists && (await prisma.ranking.count({ where: { seasonId: season.id } })) === 0) {
+    await prisma.season.update({ where: { id: season.id }, data: { status: 'DRAFT' } });
+    const prior = await prisma.season.create({
+      data: {
+        name: `Season ${year}`, slug: `season-${year}`, startsAt: new Date(Date.UTC(year, 0, 1)), endsAt: new Date(Date.UTC(year, 11, 31, 23, 59, 59)),
+        status: 'ACTIVE', publishedAt: new Date(Date.UTC(year, 0, 1)), carryover: { reset: 'soft', carryoverPercent: 50 },
+      },
+    });
+    const lastSeason: { id: string; at: Date }[] = [];
+    for (const [slug, pool] of Object.entries(pools)) {
+      for (let i = 0; i < pool.length; i++) {
+        lastSeason.push(await playIndividual(slug, pool, new Date(Date.UTC(year, 0, 1) + int(20, 340) * DAY + int(16, 21) * 3_600_000), prior.id));
+      }
+    }
+    await applyAll(lastSeason);
+    await prisma.season.update({ where: { id: prior.id }, data: { status: 'CLOSED' } });
+    const activated = await activateSeason({ id: null }, season.id);
+    console.log(`✓ Season ${year} closed with ${lastSeason.length} results; ${activated.carried.rows} ratings carried into ${season.name}`);
+  }
+
+  // This season.
+  const thisSeason: { id: string; at: Date }[] = [];
+  for (const [slug, pool] of Object.entries(pools)) {
+    const dates = Array.from({ length: pool.length * 2 }, () => int(2, 110)).sort((a, b) => b - a);
+    for (const d of dates) thisSeason.push(await playIndividual(slug, pool, daysAgo(d, int(16, 22)), season.id));
+  }
+
+  // Team sports: a double round-robin, part of it inside the Zakho Cup and the volleyball league.
   const goals = () => int(0, 4);
-  const teamSports = ['football-7v7', 'football-11v11', 'volleyball', 'e-sports'];
-  for (const slug of teamSports) {
+  for (const slug of ['football-7v7', 'football-11v11', 'volleyball']) {
     const sport = sportBySlug.get(slug)!;
     const group = teams.filter((t) => t.sport === slug);
-    const pts = new Map(group.map((t) => [t.id, 0]));
-    const snap = new Map<string, number>();
-    const rec = new Map(group.map((t) => [t.id, { m: 0, w: 0, l: 0, d: 0, streak: 0 }]));
     const fixtures: [typeof group[number], typeof group[number], number][] = [];
     for (let i = 0; i < group.length; i++) for (let j = 0; j < group.length; j++) if (i !== j) fixtures.push([group[i], group[j], int(8, 100)]);
     fixtures.sort((a, b) => b[2] - a[2]);
-    let snapped = false;
     for (const [home, away, d] of fixtures) {
-      if (!snapped && d < 7) { pts.forEach((v, k) => snap.set(k, v)); snapped = true; }
       let hs: number, as: number, breakdown: Record<string, unknown> = {};
       if (slug === 'volleyball') {
-        const s = scorers.volleyball(rng() < 0.5);
-        hs = s.home; as = s.away; breakdown = s.breakdown;
-      } else if (slug === 'e-sports') {
-        const s = scorers['e-sports'](rng() < 0.5);
-        hs = s.home; as = s.away;
+        const sc = scorers.volleyball(rng() < 0.5);
+        hs = sc.home; as = sc.away; breakdown = sc.breakdown;
       } else {
         hs = goals(); as = goals();
       }
@@ -417,9 +404,10 @@ async function main() {
         },
       });
       const winnerSide = hs === as ? null : hs > as ? 'HOME' : 'AWAY';
-      await prisma.matchResult.create({
+      const result = await prisma.matchResult.create({
         data: { matchId: match.id, status: 'APPROVED', approvedKey: match.id, homeScore: hs, awayScore: as, winnerSide, breakdown: breakdown as Prisma.InputJsonValue, approvedAt: match.endedAt },
       });
+      thisSeason.push({ id: result.id, at: match.endedAt! });
       if (slug.startsWith('football')) {
         const events: Prisma.MatchEventCreateManyInput[] = [];
         for (const [side, n, team] of [['HOME', hs, home], ['AWAY', as, away]] as const) {
@@ -429,41 +417,30 @@ async function main() {
         if (events.length) await prisma.matchEvent.createMany({ data: events });
       }
       matchCount++;
-      const award = (team: typeof home, mine: number, theirs: number) => {
-        if (slug === 'volleyball') return mine === 3 ? (theirs === 2 ? 2 : 3) : theirs === 3 && mine === 2 ? 1 : 0;
-        return mine > theirs ? 3 : mine === theirs ? 1 : 0;
-      };
-      for (const [team, mine, theirs, other] of [[home, hs, as, away], [away, as, hs, home]] as const) {
-        const before = pts.get(team.id)!;
-        const gained = award(team, mine, theirs);
-        pts.set(team.id, before + gained);
-        const r = rec.get(team.id)!;
-        r.m++;
-        if (mine > theirs) { r.w++; r.streak = r.streak > 0 ? r.streak + 1 : 1; }
-        else if (mine < theirs) { r.l++; r.streak = r.streak < 0 ? r.streak - 1 : -1; }
-        else { r.d++; r.streak = 0; }
-        history.push({
-          sportId: sport.id, seasonId: season.id, teamId: team.id, matchId: match.id, pointsBefore: before, pointsAfter: before + gained,
-          reason: `${mine > theirs ? 'Won' : mine < theirs ? 'Lost' : 'Drew'} ${mine}-${theirs} vs ${other.name} (+${gained} season points)`,
-          createdAt: match.endedAt!,
-        });
-      }
-    }
-    if (!snapped) pts.forEach((v, k) => snap.set(k, v));
-    const nowRank = rankStandings(group.map((t) => ({ id: t.id, points: pts.get(t.id)! })));
-    const beforeRank = rankStandings(group.map((t) => ({ id: t.id, points: snap.get(t.id)! })));
-    for (const row of nowRank) {
-      const r = rec.get(row.id)!;
-      await prisma.ranking.create({
-        data: {
-          sportId: sport.id, seasonId: season.id, scope: 'GLOBAL', teamId: row.id, position: row.position,
-          previousPosition: beforeRank.find((b) => b.id === row.id)!.position, points: row.points, matches: r.m, wins: r.w,
-          losses: r.l, draws: r.d, streak: r.streak, provisional: r.m < 3,
-        },
-      });
     }
   }
-  await prisma.rankingHistory.createMany({ data: history });
+  await applyAll(thisSeason);
+  const historyCount = await prisma.rankingHistory.count({ where: { seasonId: season.id } });
+  const wins = new Map<string, number>();
+  for (const r of await prisma.ranking.findMany({ where: { seasonId: season.id, scope: 'GLOBAL', playerId: { not: null }, wins: { gt: 0 } } })) {
+    wins.set(r.playerId!, (wins.get(r.playerId!) ?? 0) + r.wins);
+  }
+
+  // Open team offers: a join request and an invitation waiting for an answer.
+  const looking = players.filter((p) => !placed.get('football-7v7')!.has(p.id)).slice(0, 2);
+  const sevens = teams.filter((t) => t.sport === 'football-7v7');
+  for (const [i, p] of looking.entries()) {
+    await registerSport(p.id, 'football-7v7', { position: 'Midfielder' });
+    const team = sevens[i % sevens.length];
+    const captainUserId = players.find((x) => x.id === team.members[0])!.userId;
+    await prisma.teamInvitation.create({
+      data: {
+        teamId: team.id, playerId: p.id, kind: i === 0 ? 'REQUEST' : 'INVITE', expiresAt: daysAhead(12),
+        message: i === 0 ? 'I can cover midfield on match nights.' : 'We need a midfielder for the cup. Join us?',
+        createdById: i === 0 ? p.userId : captainUserId, createdAt: daysAgo(2),
+      },
+    });
+  }
 
   // Live matches
   const [eagles, citadel] = [teamByName.get('Zakho Eagles')!, teamByName.get('Erbil Citadel FC')!];
@@ -525,7 +502,7 @@ async function main() {
       isDemo: true, scheduledAt: daysAhead(5, 18), participants: { create: [{ side: 'HOME', teamId: h11.id }, { side: 'AWAY', teamId: a11.id }] },
     },
   });
-  console.log(`✓ ${matchCount} completed matches, 3 live, 8 upcoming, ${history.length} ranking history entries`);
+  console.log(`✓ ${matchCount} completed matches, 3 live, 8 upcoming, ${historyCount} ranking history entries this season`);
 
   // ─────────── Achievements & awards ───────────
   const ach = new Map((await prisma.achievement.findMany()).map((x) => [x.key, x.id]));
@@ -534,7 +511,7 @@ async function main() {
     playerAch.push({ playerId, achievementId: ach.get('first-victory')!, earnedAt: daysAgo(int(30, 100)) });
     if (w >= 10) playerAch.push({ playerId, achievementId: ach.get('wins-10')!, earnedAt: daysAgo(int(1, 30)) });
   }
-  const globalTop = await prisma.ranking.findMany({ where: { scope: 'GLOBAL', playerId: { not: null }, position: { lte: 10 } } });
+  const globalTop = await prisma.ranking.findMany({ where: { seasonId: season.id, scope: 'GLOBAL', playerId: { not: null }, position: { lte: 10 } } });
   const seen = new Set(playerAch.map((x) => `${x.playerId}:${x.achievementId}`));
   for (const r of globalTop) {
     for (const key of r.position === 1 ? ['top-10', 'rank-1'] : ['top-10']) {
@@ -566,7 +543,7 @@ async function main() {
   console.log(`✓ ${NEWS.length} news articles`);
 
   // ─────────── Homepage settings ───────────
-  const topPadel = await prisma.ranking.findFirst({ where: { scope: 'GLOBAL', sport: { slug: 'padel' }, playerId: { not: null } }, orderBy: { position: 'asc' } });
+  const topPadel = await prisma.ranking.findFirst({ where: { seasonId: season.id, scope: 'GLOBAL', sport: { slug: 'padel' }, playerId: { not: null }, position: { not: null } }, orderBy: { position: 'asc' } });
   if (topPadel) await prisma.player.update({ where: { id: topPadel.playerId! }, data: { headline: 'Unbeaten run on the glass courts of Duhok' } });
   await prisma.platformSetting.upsert({
     where: { key: 'homepage' },

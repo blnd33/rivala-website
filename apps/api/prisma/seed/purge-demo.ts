@@ -16,7 +16,12 @@ async function main() {
     const users = await tx.user.deleteMany({ where: { isDemo: true } });
     const venues = await tx.venue.deleteMany({ where: { isDemo: true } });
     const sponsors = await tx.sponsor.deleteMany({ where: { isDemo: true } });
-    await tx.season.deleteMany({ where: { slug: 'season-2025', rankings: { none: {} }, matches: { none: {} } } });
+    // The demo seed creates last year's season to show carryover; drop it again once it is empty.
+    const active = await tx.season.findFirst({ where: { status: 'ACTIVE' } });
+    if (active) {
+      const slug = `season-${active.startsAt.getUTCFullYear() - 1}`;
+      await tx.season.deleteMany({ where: { slug, rankings: { none: {} }, matches: { none: {} }, rankingHistory: { none: {} } } });
+    }
     return { matches: matches.count, tournaments: tournaments.count, news: news.count, teams: teams.count, players: players.count, users: users.count, venues: venues.count, sponsors: sponsors.count };
   });
   console.log('Removed demo data:', counts);

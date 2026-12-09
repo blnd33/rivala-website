@@ -10,7 +10,8 @@ import { refreshAllPositions } from '../rankings/positions';
 import { invalidateHomeCache } from '../home/service';
 import { hub } from '../realtime/hub';
 
-type Actor = { id: string; ip?: string };
+/** `id` is null for system actions, such as the demo seed. */
+type Actor = { id: string | null; ip?: string };
 type SeasonInput = z.infer<typeof seasonInputSchema>;
 type SeasonUpdate = z.infer<typeof seasonUpdateSchema>;
 
@@ -93,7 +94,7 @@ export function carriedPoints(carryover: SeasonCarryover, initial: number, old: 
  * season into a newly active one. Points tables (SEASONAL) always start empty, and a hard reset
  * starts everyone at the rule's initial value, so neither writes rows.
  */
-async function carryOver(tx: Tx, season: { id: string; carryover: unknown }, actorId: string) {
+async function carryOver(tx: Tx, season: { id: string; carryover: unknown }, actorId: string | null) {
   const carryover = seasonCarryoverSchema.parse(season.carryover ?? {});
   const from = await tx.season.findFirst({ where: { status: { in: ['CLOSED', 'ARCHIVED'] }, id: { not: season.id } }, orderBy: { endsAt: 'desc' } });
   if (!from || carryover.reset === 'hard') return { from: from?.id ?? null, rows: 0 };

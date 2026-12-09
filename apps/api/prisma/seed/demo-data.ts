@@ -55,8 +55,6 @@ export const TEAMS = [
   { name: 'Gara Mountain FC', sport: 'football-11v11', city: 'duhok', logo: null },
   { name: 'Khabur Spikers', sport: 'volleyball', city: 'zakho', logo: null },
   { name: 'Erbil Blockers', sport: 'volleyball', city: 'erbil', logo: null },
-  { name: 'Nawroz Esports', sport: 'e-sports', city: 'sulaymaniyah', logo: null },
-  { name: 'Zagros Gaming', sport: 'e-sports', city: 'duhok', logo: null },
 ];
 
 export const VENUES = [
