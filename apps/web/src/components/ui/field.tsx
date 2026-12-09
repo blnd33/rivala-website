@@ -2,7 +2,17 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 const control =
-  'w-full rounded-md border bg-surface-sunken px-3 text-sm text-fg placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus-visible:outline-none disabled:opacity-60';
+  'rounded-md border bg-surface-sunken px-3 text-sm text-fg placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus-visible:outline-none disabled:opacity-60';
+
+/**
+ * Full width and the standard height, unless the caller sets its own. `cn` does not merge
+ * Tailwind classes, so a default and an override of the same property would fight.
+ */
+function sized(className: string | undefined, height: string) {
+  // Only an unprefixed class counts: `sm:w-60` still wants full width on phones.
+  const own = (prefix: string) => new RegExp(`(^|\\s)${prefix}`).test(className ?? '');
+  return cn(!own('w-') && 'w-full', !own('h-') && !own('min-h-') && height);
+}
 
 export function Field({
   label,
@@ -48,7 +58,7 @@ export function Input({ className, invalid, ...rest }: ComponentProps<'input'> &
     <input
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy(rest.id, invalid)}
-      className={cn(control, 'h-11', invalid ? 'border-danger' : 'border-line', className)}
+      className={cn(control, sized(className, 'h-11'), invalid ? 'border-danger' : 'border-line', className)}
       {...rest}
     />
   );
@@ -59,7 +69,7 @@ export function Select({ className, invalid, children, ...rest }: ComponentProps
     <select
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy(rest.id, invalid)}
-      className={cn(control, 'h-11 appearance-none bg-no-repeat', invalid ? 'border-danger' : 'border-line', className)}
+      className={cn(control, sized(className, 'h-11'), 'appearance-none bg-no-repeat', invalid ? 'border-danger' : 'border-line', className)}
       {...rest}
     >
       {children}
@@ -72,7 +82,7 @@ export function Textarea({ className, invalid, ...rest }: ComponentProps<'textar
     <textarea
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy(rest.id, invalid)}
-      className={cn(control, 'min-h-24 py-2.5', invalid ? 'border-danger' : 'border-line', className)}
+      className={cn(control, sized(className, 'min-h-24'), 'py-2.5', invalid ? 'border-danger' : 'border-line', className)}
       {...rest}
     />
   );

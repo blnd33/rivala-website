@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, IconButton } from '@/components/ui/button';
 import { ConfirmDialog, Modal } from '@/components/ui/dialog';
 import { Field, Input, Select, Switch, Textarea } from '@/components/ui/field';
+import { parseRankingParameters, type RankingMethodKey } from '@rivala/shared';
 import { apiSend } from '@/lib/api.client';
 import { formatNumber } from '@/lib/format';
 import {
@@ -58,7 +59,7 @@ const METHODS = [
   ['CUSTOM', 'Custom'],
 ] as const;
 
-export function SportsManager({ sports }: { sports: AdminSport[] }) {
+export function SportsManager({ sports, activeSeason = null }: { sports: AdminSport[]; activeSeason?: SeasonRef | null }) {
   const [editing, setEditing] = useState<AdminSport | 'new' | null>(null);
   const [removing, setRemoving] = useState<AdminSport | null>(null);
   const toggle = useAction();
@@ -130,7 +131,9 @@ export function SportsManager({ sports }: { sports: AdminSport[] }) {
         </tbody>
       </Table>
 
-      {editing ? <SportForm key={editing === 'new' ? 'new' : editing.id} sport={editing === 'new' ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? (
+        <SportForm key={editing === 'new' ? 'new' : editing.id} sport={editing === 'new' ? null : editing} activeSeason={activeSeason} onClose={() => setEditing(null)} />
+      ) : null}
       <ConfirmDialog
         open={Boolean(removing)}
         title={`Remove ${removing?.name ?? 'sport'}?`}
@@ -157,12 +160,35 @@ function slugify(v: string) {
 }
 
 /** Starting parameters for a newly chosen ranking method. */
-function defaultParameters(method: string): Record<string, unknown> {
-  return method === 'ELO' ? { initial: 1200, kFactor: 32, provisionalKFactor: 48 } : {};
+export function defaultParameters(method: string): Record<string, unknown> {
+  switch (method) {
+    case 'ELO':
+      return { initial: 1200, kFactor: 32, provisionalKFactor: 48 };
+    case 'PERFORMANCE':
+      return { initial: 1200, kFactor: 32, provisionalKFactor: 48, rackMarginWeight: 0.1 };
+    case 'SEASONAL':
+      return { win: 3, draw: 1, loss: 0 };
+    case 'TOURNAMENT_POINTS':
+      return { initial: 1000, perWin: 10, perLoss: 0 };
+    default:
+      return {};
+  }
 }
 
-function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () => void }) {
+/** The ranking engine's own check, run before saving so a bad value is named next to the box. */
+export function rankingParameterError(method: string, parameters: Record<string, unknown>): string | null {
+  const parsed = parseRankingParameters(method as RankingMethodKey, parameters);
+  if (parsed.success) return null;
+  return parsed.error.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('; ');
+}
+
+type SeasonRef = { id: string; name: string };
+
+function SportForm({ sport, activeSeason, onClose }: { sport: AdminSport | null; activeSeason: SeasonRef | null; onClose: () => void }) {
   const { run, pending, fieldErrors: apiErrors } = useAction();
+  const rebuild = useAction();
+  // A changed rule on a sport with a running season: wait for the admin to say how it applies.
+  const [choosing, setChoosing] = useState<Record<string, unknown> | null>(null);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const fieldErrors = { ...apiErrors, ...localErrors };
   const [name, setName] = useState(sport?.name ?? '');
@@ -196,6 +222,11 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
       minMatches: Number(f.minMatches),
       countFriendlies: friendlies,
     };
+    const parameterError = rankingParameterError(ranking.method, ranking.parameters);
+    if (parameterError) {
+      setLocalErrors({ 'ranking.parameters': parameterError });
+      return;
+    }
     const unchanged =
       sport?.ranking &&
       !methodChanged &&
@@ -220,13 +251,29 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
       eventTypes: parseEvents(f.events),
       registrationFields: parseFields(f.fields),
     };
+    if (sport?.ranking && !unchanged && activeSeason) {
+      setChoosing(body);
+      return;
+    }
+    await save(body, false);
+  }
+
+  async function save(body: Record<string, unknown>, recompute: boolean) {
     const done = sport
       ? await run(() => apiSend('PUT', `/admin/sports/${sport.id}`, body), `${name} saved`)
       : await run(() => apiSend('POST', '/admin/sports', body), `${name} created`);
+    if (done && recompute && sport && activeSeason) {
+      await rebuild.run(
+        () => apiSend('POST', '/admin/rankings/recompute', { sportId: sport.id, seasonId: activeSeason.id, reason: `Ranking rule changed for ${name}` }),
+        `${name} rankings for ${activeSeason.name} recomputed`,
+      );
+    }
+    setChoosing(null);
     if (done) onClose();
   }
 
   return (
+    <>
     <Modal
       open
       onClose={onClose}
@@ -318,8 +365,8 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
         <Field label="Ranking method" htmlFor="sport-method" error={fieldErrors['ranking.method']}>
           <Select id="sport-method" name="method" defaultValue={sport?.ranking?.method ?? 'ELO'}>
             {METHODS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
+              <option key={v} value={v} disabled={v === 'CUSTOM' && sport?.ranking?.method !== 'CUSTOM'}>
+                {v === 'CUSTOM' ? `${l} (not available yet)` : l}
               </option>
             ))}
           </Select>
@@ -387,5 +434,35 @@ function SportForm({ sport, onClose }: { sport: AdminSport | null; onClose: () =
         </div>
       </form>
     </Modal>
+      {choosing && activeSeason ? (
+        <Modal
+          open
+          onClose={() => setChoosing(null)}
+          title="How should the new rule apply?"
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setChoosing(null)}>
+                Back
+              </Button>
+              <Button variant="outline" loading={pending && !rebuild.pending} onClick={() => void save(choosing, false)}>
+                Apply from now on
+              </Button>
+              <Button loading={rebuild.pending} onClick={() => void save(choosing, true)}>
+                Recompute {activeSeason.name}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3 text-sm text-muted">
+            <p>
+              <strong className="text-fg">Apply from now on:</strong> results already approved keep the points they gave. Only matches approved after saving use the new rule.
+            </p>
+            <p>
+              <strong className="text-fg">Recompute {activeSeason.name}:</strong> every {sport?.name ?? name} ranking in {activeSeason.name} is rebuilt by replaying the season&rsquo;s results under the new rule. Positions may change; nobody is notified.
+            </p>
+          </div>
+        </Modal>
+      ) : null}
+    </>
   );
 }

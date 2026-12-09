@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
-import { Building2, Flag, Gauge, Globe2, ScrollText, Settings, Shield, ToggleRight, Trophy, Users } from 'lucide-react';
+import { Building2, CalendarRange, Flag, Gauge, Globe2, ListOrdered, ScrollText, Settings, Shield, Shirt, ToggleRight, Trophy, UserRound, Users } from 'lucide-react';
 
-export type AdminNavItem = { href: string; label: string; icon: LucideIcon; permission: string };
+/** `flag`: the module switch that must be on, the same rule as the public navigation. */
+export type AdminNavItem = { href: string; label: string; icon: LucideIcon; permission: string; flag?: string };
 export type AdminNavGroup = { label: string; items: AdminNavItem[] };
 
 /** Every admin screen and the permission that unlocks it. The API enforces the same keys. */
@@ -12,6 +13,15 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { href: '/admin/users', label: 'Users', icon: Users, permission: 'users.read' },
       { href: '/admin/roles', label: 'Roles & permissions', icon: Shield, permission: 'roles.manage' },
+    ],
+  },
+  {
+    label: 'Competition',
+    items: [
+      { href: '/admin/players', label: 'Players', icon: UserRound, permission: 'players.write', flag: 'module.players' },
+      { href: '/admin/teams', label: 'Teams', icon: Shirt, permission: 'teams.write', flag: 'module.teams' },
+      { href: '/admin/seasons', label: 'Seasons', icon: CalendarRange, permission: 'seasons.write', flag: 'module.rankings' },
+      { href: '/admin/rankings', label: 'Rankings', icon: ListOrdered, permission: 'rankings.write', flag: 'module.rankings' },
     ],
   },
   {
@@ -34,7 +44,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
 
 export const FlagIcon = Flag;
 
-export function visibleNav(permissions: string[]) {
+export function visibleNav(permissions: string[], flags: Record<string, boolean> = {}) {
   const has = (p: string) => permissions.includes(p);
-  return ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => has(i.permission)) })).filter((g) => g.items.length > 0);
+  return ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => has(i.permission) && (!i.flag || flags[i.flag])) })).filter((g) => g.items.length > 0);
 }

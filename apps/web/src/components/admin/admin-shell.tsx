@@ -9,10 +9,20 @@ import { IconButton } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { visibleNav } from './nav';
 
-export function AdminShell({ permissions, user, children }: { permissions: string[]; user: { name: string; avatarUrl: string | null; role: string }; children: ReactNode }) {
+export function AdminShell({
+  permissions,
+  flags,
+  user,
+  children,
+}: {
+  permissions: string[];
+  flags: Record<string, boolean>;
+  user: { name: string; avatarUrl: string | null; role: string };
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const groups = visibleNav(permissions);
+  const groups = visibleNav(permissions, flags);
   useEffect(() => setOpen(false), [pathname]);
 
   const nav = (
